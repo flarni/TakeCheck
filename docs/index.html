@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16181e">
+  <title>TakeCheck • Did OBS record your mic?</title>
+  <meta name="description" content="Hear two OBS recordings with the same game and a mic on or off. TakeCheck checks your saved audio tracks and video in a 10-second test. Free Windows plugin.">
+  <meta property="og:title" content="Did OBS record your mic?">
+  <meta property="og:description" content="Hear the difference between two real test recordings. TakeCheck is a free, independent plugin for OBS Studio on Windows.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://raw.githubusercontent.com/flarni/TakeCheck/main/docs/listen/share.png">
+  <meta property="og:image:alt" content="TakeCheck showing a flat microphone track below a game waveform.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="listen/signal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="listen/style.css">
+  <script defer src="listen/waves.js"></script>
+  <script defer src="listen/player.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img width="34" height="34" src="listen/signal.svg" alt="">TakeCheck</div>
+    <nav aria-label="Project">
+      <a href="#install">Install</a>
+      <a href="https://github.com/flarni/TakeCheck">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="question">
+      <div class="pitch">
+        <h1 id="question">Did OBS record <br><em>your mic?</em></h1>
+        <p>TakeCheck is a free plugin for OBS Studio. Run a 10-second recording test and listen to each track before a long session.</p>
+      </div>
+      <div class="actions">
+        <a class="get" href="https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.msi">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>
+          Download for Windows
+        </a>
+        <p>Free · x64 · v1.1.1 · Unsigned installer</p>
+        <a href="https://github.com/flarni/TakeCheck/releases/tag/v1.1.1">ZIP, checksums and source</a>
+      </div>
+      <figure id="demo" aria-label="Compare two OBS recordings">
+        <div class="player">
+          <div class="picture">
+            <video id="off" preload="metadata" playsinline controls src="listen/mic-off.mp4" poster="listen/mic-off.jpg" aria-label="Mic muted. Only the arcade music is audible."></video>
+            <video id="on" preload="metadata" playsinline hidden src="listen/mic-on.mp4" poster="listen/mic-on.jpg" aria-label="Mic on. A mic check is audible over arcade music."></video>
+            <button type="button" class="movie" aria-label="Play sample" hidden><span class="big"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M6 3.5Q6 2 7.5 2.8L21 11q1.5 1 0 2L7.5 21.2Q6 22 6 20Z"/></svg></span></button>
+            <div class="subtitles" aria-hidden="true"></div>
+          </div>
+          <div class="deck" hidden>
+            <div class="transport">
+              <button type="button" class="play" aria-label="Play sample">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path class="triangle" d="M6 3.5Q6 2 7.5 2.8L21 11q1.5 1 0 2L7.5 21.2Q6 22 6 20Z"/><path class="bars" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
+              </button>
+              <span class="clock"><span id="time">0:00</span><span class="length"> / 0:10</span></span>
+              <div class="switch" role="group" aria-label="Play a recording">
+                <button type="button" id="a" aria-pressed="true" aria-label="Play recording with mic muted">Mic muted</button>
+                <button type="button" id="b" aria-pressed="false" aria-label="Play recording with mic on">Mic on</button>
+              </div>
+            </div>
+            <div class="timeline">
+              <div class="labels"><div>Game <small>Track 1</small></div><div>Mic <small>Track 3</small></div></div>
+              <div class="wave">
+                <canvas width="840" height="200" aria-hidden="true"></canvas>
+                <div class="needle"></div>
+                <input type="range" min="0" max="10" step=".1" value="0" aria-label="Seek in sample recording">
+              </div>
+            </div>
+            <div class="result">
+              <strong id="finding" role="status">Track 3 is silent</strong>
+              <a id="report" href="listen/report-off.png" target="_blank" rel="noopener">View OBS report ↗</a>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <span id="help" hidden>Choose <b>Mic on</b> to hear the other recording.</span>
+          <button class="transcript" type="button" aria-expanded="false" aria-controls="words" hidden>Transcript</button>
+        </figcaption>
+        <div id="words" hidden>Both recordings play the same arcade tune. With the mic on, a voice says “Mic check. One, two. Okay, you can hear me now. Let’s try that level one more time.” Both use synthetic sound in OBS. This page never accesses your microphone.</div>
+        <noscript><p>Play the <a href="listen/mic-off.mp4">muted recording</a> and <a href="listen/mic-on.mp4">mic-on recording</a>. Only the second contains a voice counting over the music.</p></noscript>
+      </figure>
+    </section>
+    <section id="install" aria-labelledby="steps">
+      <h2 id="steps">Try it in OBS Studio</h2>
+      <ol>
+        <li><b>Close OBS and install.</b> Use the MSI or follow the <a href="https://github.com/flarni/TakeCheck#installation-details">manual ZIP instructions</a>. Check the file against the release checksums.</li>
+        <li><b>Open Tools → TakeCheck.</b> Choose Run 10-second test. Speak, play game audio and move something in the scene. OBS keeps the clip in your recording folder.</li>
+        <li><b>Listen to each track.</b> Click its waveform. If the mic was muted, unmute it in the Audio Mixer and test again. A short check can’t predict later failures.</li>
+      </ol>
+      <p>Already have a clip? Drop it on the plugin to check the first 15 seconds. All media stays on your computer.</p>
+    </section>
+  </main>
+  <footer>
+    <p>TakeCheck is an independent plugin for OBS Studio. Tested on Windows x64 with OBS 32.2.2 and 33.0.3. This demo uses two real OBS recordings with synthetic audio and video.</p>
+    <nav aria-label="Support">
+      <a href="https://github.com/flarni/TakeCheck/issues/new?template=recording.yml">Report a problem</a>
+      <a href="https://github.com/flarni/TakeCheck/blob/main/docs/CHECKS.md">How it works</a>
+    </nav>
+  </footer>
+</body>
+</html>
