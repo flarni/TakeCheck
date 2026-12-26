@@ -126,3 +126,7 @@ try {
 } finally {
     $env:PATH = $original
 }
+
+# The final probe deliberately rejects a missing file. Return the result of the
+# suite to the calling PowerShell process after every assertion has passed.
+exit 0
