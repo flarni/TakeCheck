@@ -1,0 +1,33 @@
+#include <winver.h>
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEOS VOS_NT_WINDOWS32
+#ifdef TC_PLUGIN
+FILETYPE VFT_DLL
+#else
+FILETYPE VFT_APP
+#endif
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName", "TakeCheck contributors"
+      VALUE "ProductName", "TakeCheck"
+      VALUE "ProductVersion", "@PROJECT_VERSION@"
+      VALUE "FileVersion", "@PROJECT_VERSION@"
+#ifdef TC_PLUGIN
+      VALUE "FileDescription", "TakeCheck for OBS Studio"
+      VALUE "OriginalFilename", "takecheck.dll"
+#else
+      VALUE "FileDescription", "TakeCheck local recording analyzer"
+      VALUE "OriginalFilename", "takecheck-probe.exe"
+#endif
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

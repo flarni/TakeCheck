@@ -1,0 +1,9 @@
+/build*/
+/.sdk/
+/artifacts/
+*.user
+.vs/
+*.pdb
+*.log
+*.zip
+*.msi

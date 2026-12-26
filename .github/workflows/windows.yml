@@ -1,0 +1,27 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch pinned SDK
+        run: ./scripts/sdk.ps1 -WithInstaller
+      - name: Build
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DTAKECHECK_TEST_REPORT=ON
+          cmake --build build --config Release --parallel
+      - name: Test generated media
+        run: |
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg --no-progress -y }
+          ./tests/media.ps1 -Binaries build/Release -ObsBin .sdk/obs32.2.2/bin/64bit -Destination build/media
+      - name: Verify packaging
+        run: ./scripts/package.ps1

@@ -1,0 +1,16 @@
+{
+  "id": "com.github.Loukas-777.takecheck",
+  "name": "takecheck",
+  "display_name": "TakeCheck",
+  "version": "@PROJECT_VERSION@",
+  "os_arch": "windows-x64",
+  "description": "Check a short recording and listen to each saved audio track.",
+  "long_description": "Run a 10-second test of the current OBS scene. Compare live inputs with the saved recording, check video and estimate remaining disk time.",
+  "urls": {
+    "repository": "https://github.com/Loukas-777/TakeCheck",
+    "website": "https://github.com/Loukas-777/TakeCheck",
+    "support": "https://github.com/Loukas-777/TakeCheck/issues"
+  },
+  "has_banner": false,
+  "has_icon": false
+}

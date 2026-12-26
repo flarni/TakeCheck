@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="TakeCheck for OBS Studio" Language="1033" Version="$(var.Version)"
+           Manufacturer="TakeCheck contributors" UpgradeCode="27910E58-69A2-445C-8414-F78E2A6B79B8">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of TakeCheck is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Loukas-777/TakeCheck" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Loukas-777/TakeCheck/issues" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Restart OBS Studio and choose Tools &gt; TakeCheck. The 10-second test uses your current scene and saves a recording in your normal folder." />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.Stage)\license.rtf" />
+    <UIRef Id="WixUI_Minimal" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="CommonAppDataFolder">
+        <Directory Id="ObsDir" Name="obs-studio">
+          <Directory Id="PluginsDir" Name="plugins">
+            <Directory Id="TakeCheckDir" Name="takecheck">
+              <Directory Id="BinaryDir" Name="bin">
+                <Directory Id="PluginDir" Name="64bit">
+                  <Component Id="Plugin" Guid="D46C7B4B-CEC3-462E-AD89-0FC6718511E1" Win64="yes">
+                    <File Id="PluginFile" KeyPath="yes" Source="$(var.Stage)\takecheck\bin\64bit\takecheck.dll" />
+                  </Component>
+                  <Component Id="Worker" Guid="511B46EE-AC0F-4FCD-865A-83BB8262E496" Win64="yes">
+                    <File Id="WorkerFile" KeyPath="yes" Source="$(var.Stage)\takecheck\bin\64bit\takecheck-probe.exe" />
+                  </Component>
+                </Directory>
+              </Directory>
+              <Directory Id="DataDir" Name="data">
+                <Component Id="Metadata" Guid="A83D2A53-8122-4A88-901C-B5D7E67FA169" Win64="yes">
+                  <File Id="ManifestFile" KeyPath="yes" Source="$(var.Stage)\takecheck\data\manifest.json" />
+                </Component>
+                <Component Id="License" Guid="13521B37-1828-43AA-B730-0FC30123D4E1" Win64="yes">
+                  <File Id="LicenseFile" KeyPath="yes" Source="$(var.Stage)\takecheck\data\LICENSE" />
+                </Component>
+                <Component Id="Guide" Guid="0C33E966-9058-481C-93FE-A5FBB7164541" Win64="yes">
+                  <File Id="GuideFile" KeyPath="yes" Source="$(var.Stage)\takecheck\data\README.md" />
+                </Component>
+              </Directory>
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Complete" Level="1" Title="TakeCheck">
+      <ComponentRef Id="Plugin"/>
+      <ComponentRef Id="Worker"/>
+      <ComponentRef Id="Guide"/>
+      <ComponentRef Id="Metadata"/>
+      <ComponentRef Id="License"/>
+    </Feature>
+  </Product>
+</Wix>
