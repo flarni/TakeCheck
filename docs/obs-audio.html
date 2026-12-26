@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; media-src blob: 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#16181e">
+  <title>OBS missing audio? Check each MP4 or MKV track | TakeCheck</title>
+  <meta name="description" content="Hear only the mic or only the game in an OBS recording? Listen to each saved audio track and download 10-second WAV previews in your browser. Your file stays on your device.">
+  <link rel="canonical" href="https://flarni.github.io/TakeCheck/obs-audio.html">
+  <meta property="og:url" content="https://flarni.github.io/TakeCheck/obs-audio.html">
+  <meta property="og:title" content="Did OBS save both audio tracks?">
+  <meta property="og:description" content="Check your MP4 or MKV in the browser. Play each audio track separately. No upload or account.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://flarni.github.io/TakeCheck/listen/share.png">
+  <meta property="og:image:alt" content="TakeCheck showing a flat mic track below a game waveform.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="listen/signal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="listen/style.css">
+  <link rel="stylesheet" href="tracks.css">
+  <script defer src="tracks.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img width="34" height="34" src="listen/signal.svg" alt="">TakeCheck</a>
+    <nav aria-label="Project">
+      <a href="./#install">OBS plugin</a>
+      <button id="share" type="button" aria-live="polite" hidden>Copy page link</button>
+    </nav>
+  </header>
+  <main>
+    <section class="start">
+      <h1>Did OBS save <em>both tracks?</em></h1>
+      <p>Only hear your mic or the game? Your player may have picked one track. Listen to the first ten seconds of each track here.</p>
+    </section>
+    <section id="check" aria-label="Audio track checker">
+      <div class="tools" hidden>
+        <input type="file" id="file" accept=".mkv,.mp4,.mov,.webm,.m4v" hidden>
+        <button id="pick" class="get" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 19V5a1 1 0 0 1 1-1h5l2 3h8a2 2 0 0 1 2 2v2M3 19l3-8h16l-3 9H4z"/></svg>
+          Choose a recording
+        </button>
+        <p>Or drop an MP4, MKV, MOV or WebM here.<br><b>Your file stays on this device.</b></p>
+      </div>
+      <div id="console" hidden>
+        <div class="legend">
+          <div class="title">
+            <b id="name">Sample recording</b>
+            <span id="summary"></span>
+          </div>
+          <button type="button" id="reset" hidden>Clear file</button>
+        </div>
+        <div class="ruler" aria-hidden="true"><div><span>0s</span><span>2s</span><span>4s</span><span>6s</span><span>8s</span><span>10s</span></div></div>
+        <div id="rows"></div>
+        <p id="status" role="status" aria-live="polite">Reading the sample…</p>
+      </div>
+      <div class="note"><span id="explain">The sample is an OBS recording with synthetic music and speech.</span>
+        <a id="example" href="two-tracks.mp4" download>Download sample MP4</a>
+      </div>
+      <noscript><p>Preview playback needs JavaScript. You can still check the tracks with VLC using the steps below.</p></noscript>
+    </section>
+    <section class="guide" id="fix">
+      <h2>Find the missing sound</h2>
+      <div class="tips">
+        <h3>Both tracks play here</h3>
+        <p>The recording has separate audio streams. In VLC, open <b>Audio → Audio Track</b> to switch between them. To hear both, mix them in your editor. The numbers here follow file order and can differ from OBS track numbers.</p>
+        <h3>Only one track appears</h3>
+        <p>It might be a mix. Listen before you re-record. For your next take, choose <b>Settings → Output</b>, set Output Mode to <b>Advanced</b>, then choose <b>Recording → Standard</b>. Enable tracks 1, 2 and 3. In <b>Advanced Audio Properties</b>, put both sources on 1, game on 2 and mic on 3. Mute track 1 in the editor if you’re using the separate tracks.</p>
+        <h3>A track is quiet or flat</h3>
+        <p>Check whether you spoke during the first ten seconds. Check the source’s mute button, device and assigned tracks in OBS. A short silent preview can’t tell you what happened later. Missing sound that never reached the recording can’t be recovered here.</p>
+      </div>
+      <details>
+        <summary>How do I save two full WAV files?</summary>
+        <p>The WAV buttons above save short previews. For a full recording with two audio streams, use <a href="https://ffmpeg.org/download.html">FFmpeg</a> in the folder containing the clip. Replace <code>clip.mp4</code> with your filename. This example exports the first two streams in file order and won’t overwrite existing files.</p>
+        <div class="command">
+          <code id="command">ffmpeg -n -i "clip.mp4" -map 0:a:0 "track-1.wav" -map 0:a:1 "track-2.wav"</code>
+          <button type="button" id="copy" aria-live="polite" hidden>Copy command</button>
+        </div>
+        <p>If track 1 is your mix and you want streams 2 and 3, use <code>0:a:1</code> and <code>0:a:2</code> instead. A single mixed recording doesn’t contain the original separate tracks.</p>
+      </details>
+      <details>
+        <summary>What can this browser check read?</summary>
+        <p>Choose a finished recording from a trusted source. The checker lists audio streams and previews up to six mono or stereo tracks, starting at each track’s first audio packet. Support depends on your browser and codecs. Try current desktop Chrome or Edge, or check the file in VLC if a track won’t play.</p>
+        <p>Only your browser opens the selected file. The player keeps the preview in memory. Clear the file or close the tab to release it. Copy page link shares this tool’s public URL only. There are no analytics or file uploads.</p>
+        <p><a href="https://obsproject.com/kb/multiple-audio-track-recording-guide">OBS track setup</a> · <a href="https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/audio.html">VLC playback</a> · <a href="https://ffmpeg.org/ffmpeg.html#Stream-selection">FFmpeg stream selection</a></p>
+      </details>
+    </section>
+    <section class="install">
+      <div>
+        <h2>Catch it before a long session</h2>
+        <p>TakeCheck for Windows records a ten-second test in OBS. It compares live inputs with the saved file and checks for silent tracks, black video and low disk space.</p>
+      </div>
+      <a class="get" href="./">See the OBS plugin <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer>
+    <p>Independent, open-source project. The browser checker uses <a href="media-license.txt">Mediabunny</a>.</p>
+    <nav aria-label="Project resources"><a href="https://github.com/flarni/TakeCheck">GitHub ↗</a><a href="https://github.com/flarni/TakeCheck/issues">Feedback</a></nav>
+  </footer>
+</body>
+</html>
