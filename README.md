@@ -6,6 +6,8 @@ A moving OBS meter tells you that sound reached the mixer. TakeCheck makes a **1
 
 [**Listen to the same scene with the mic muted and unmuted**](https://flarni.github.io/TakeCheck/) · Two real OBS recordings. No installation or microphone access needed.
 
+[Watch the 45-second mic test walkthrough](https://flarni.github.io/TakeCheck/test-obs-mic.html) · [Check a saved clip in your browser](https://flarni.github.io/TakeCheck/obs-audio.html) without uploading it.
+
 [Download the Windows installer](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.msi) · [Manual ZIP](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.zip) · [Demo and checksums](https://github.com/flarni/TakeCheck/releases/latest) · [Report a recording problem](https://github.com/flarni/TakeCheck/issues/new?template=recording.yml)
 
 Windows x64 · Tested in OBS Studio 32.2.2 and 33.0.3 · GPL-2.0-or-later · Local processing
