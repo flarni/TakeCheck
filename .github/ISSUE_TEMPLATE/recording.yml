@@ -1,0 +1,45 @@
+name: Recording or playback problem
+description: Help reproduce a missed warning, an incorrect warning or a problem using TakeCheck.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Reproduce the problem with a short test scene if possible.
+        Please keep recordings, unedited screenshots, OBS logs, device names, file paths and private information out of this form.
+  - type: input
+    id: versions
+    attributes:
+      label: Windows, OBS Studio and TakeCheck versions
+      placeholder: Windows 11, OBS Studio 33.0.3, TakeCheck 1.1.1
+    validations:
+      required: true
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Where did this happen?
+      options:
+        - Run 10-second test
+        - Check file or drop a recording
+        - Listen to a track
+        - Installation or another step
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Output mode, format, encoder and tracks
+      description: Include the sources you expected on each track using generic names.
+      placeholder: Advanced, MKV, NVENC H.264, game on 1, mic on 3
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: What happened and what did you expect?
+      description: Include steps to reproduce it. Mention what you heard when listening to the saved tracks separately.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Optional TakeCheck report
+      description: Use Copy report in the panel. Read it first and remove anything private, including storage details.
+      render: text
