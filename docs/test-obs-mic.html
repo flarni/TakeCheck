@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16181e">
+  <title>How to test your mic in OBS before recording • TakeCheck</title>
+  <meta name="description" content="See how to run a 10-second test in OBS, spot a silent microphone track and listen to the fix. Includes a free browser check for existing recordings.">
+  <link rel="canonical" href="https://flarni.github.io/TakeCheck/test-obs-mic.html">
+  <meta property="og:title" content="How to test your mic in OBS before recording">
+  <meta property="og:description" content="Hear what happens when the game records but the mic is muted. A 45-second walkthrough with captions.">
+  <meta property="og:type" content="video.other">
+  <meta property="og:image" content="https://flarni.github.io/TakeCheck/test-obs-mic.jpg">
+  <meta property="og:image:alt" content="The game track has a waveform, but the microphone track is flat.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="listen/signal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="listen/style.css">
+  <style>
+    .brand{text-decoration:none}
+    main{padding:clamp(28px,4vw,48px) 0}
+    h1{max-width:23ch;font-size:clamp(36px,4.5vw,58px);text-wrap:balance}
+    .lesson{display:grid;grid-template-columns:1.9fr 1fr;gap:5%;margin:32px 0}
+    .lesson video{position:static;height:auto;aspect-ratio:16/9;border-radius:8px;background:#0f1115;object-fit:contain}
+    .lesson h2{font-size:23px;margin-bottom:12px}
+    .lesson p,details p,.next p{color:#c4c9d4}
+    .lesson p{font-size:16px;margin-top:8px}
+    strong{color:var(--ink);font-weight:600}
+    .chapters{margin:0;display:block}
+    .chapters li{margin:0;padding:14px 0;border-top:var(--rule)}
+    .chapters li > a{display:inline-flex;align-items:center;gap:12px;color:var(--ink);font-weight:600;text-decoration:none}
+    .chapters a:hover,.chapters [aria-current]{color:var(--accent)}
+    .chapters span{font:14px Mono,monospace;color:var(--accent)}
+    .chapters [aria-current] span{box-shadow:0 2px var(--accent)}
+    summary{cursor:pointer;color:var(--ink);width:fit-content}
+    summary:hover{color:var(--accent)}
+    details{margin-top:16px;font-size:15px}
+    details p{margin:8px 0;max-width:78ch}
+    .next{border-block:var(--rule);padding:30px 0;display:flex;align-items:center;justify-content:space-between;gap:30px}
+    .next p{margin-top:8px;max-width:66ch}
+    .next .get{flex-shrink:0}
+    @media(max-width:980px){
+      .lesson{grid-template-columns:1.6fr 1fr;gap:4%}
+      .lesson h2{font-size:21px}
+    }
+    @media(max-width:860px){
+      .lesson{display:block;margin:22px 0 12px}
+      .lesson h2{margin-top:24px}
+      .next{align-items:stretch;flex-direction:column;gap:18px;padding:24px 0}
+      h1{max-width:22ch}
+    }
+    @media(max-width:420px){h1{font-size:32px}header nav{gap:12px}figcaption{flex-wrap:wrap}}
+    @media(max-width:350px){
+      .brand{font-size:18px;gap:5px}
+      .brand img{width:24px;height:24px}
+      header nav{font-size:13px;gap:10px}
+      header nav span{display:none}
+      header nav a::first-letter{text-transform:uppercase}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img width="34" height="34" src="listen/signal.svg" alt="">TakeCheck</a>
+    <nav aria-label="Project"><a href="./#install"><span>OBS </span>plugin</a><a href="obs-audio.html">Check a clip</a></nav>
+  </header>
+  <main>
+    <h1>How to test <em>your mic</em> in OBS before recording</h1>
+    <div class="lesson">
+      <div>
+        <figure>
+          <video id="tutorial" controls playsinline preload="none" poster="test-obs-mic.jpg" width="1280" height="720" src="test-obs-mic.mp4" aria-label="Test a microphone in OBS with TakeCheck">
+            <track default kind="captions" src="test-obs-mic.en.vtt" srclang="en" label="English">
+            <a href="test-obs-mic.mp4">Open the MP4</a>
+          </video>
+          <figcaption><span>45 seconds · English captions</span><a href="https://youtu.be/VlH-If-y0UY">Watch on YouTube ↗</a></figcaption>
+        </figure>
+        <details>
+          <summary>Read the transcript</summary>
+          <p>[Game music] Hear the game? Now, listen to the mic track. [Silence] Nothing. Here’s how to catch that before a long recording.</p>
+          <p>In OBS, open Tools, then TakeCheck. Run the ten-second test and talk while your game is playing.</p>
+          <p>Here, the game’s on track one. My mic’s on track three. See that flat line? I left the mic muted.</p>
+          <p>Unmute it in the Audio Mixer and run the test again. Now, click the waveform to hear just the mic. [Mic] Mic check. One, two.</p>
+          <p>Already have a clip? Try the free audio checker linked below.</p>
+        </details>
+      </div>
+      <section aria-labelledby="chapters">
+        <h2 id="chapters">Follow along in OBS</h2>
+        <ol class="chapters">
+          <li>
+            <a href="test-obs-mic.mp4#t=9.7"><span>0:10</span> Run a short test</a>
+            <p>With the <a href="./#install">Windows plugin installed</a>, open <strong>Tools → TakeCheck</strong>. Run a 10-second test. Say a few words while your game plays.</p>
+          </li>
+          <li>
+            <a href="test-obs-mic.mp4#t=18.6"><span>0:19</span> Find the silent track</a>
+            <p>The game is audible on track 1. The mic is flat on track 3. Your track numbers depend on your OBS settings.</p>
+          </li>
+          <li>
+            <a href="test-obs-mic.mp4#t=27.1"><span>0:27</span> Listen to the fix</a>
+            <p>Unmute the mic in <strong>Audio Mixer</strong> and test again. Click the mic waveform to hear the saved audio.</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+    <section class="next" aria-labelledby="existing">
+      <div>
+        <h2 id="existing">Already have a recording?</h2>
+        <p>Listen to each saved audio track in your browser. The file stays on your device. If the mic and game share one track, you’ll hear the mix.</p>
+        <p>In VLC, try <strong>Audio → Audio Track</strong> to switch between tracks.</p>
+      </div>
+      <a class="get" href="obs-audio.html">Check a clip <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer>
+    <p>Recorded in OBS Studio on Windows with TakeCheck. The narration, sample voice and music are AI-generated.</p>
+    <nav aria-label="Project resources"><a href="./">Compare recordings</a><a href="https://github.com/flarni/TakeCheck">GitHub ↗</a></nav>
+  </footer>
+  <script>
+    const tutorial = document.querySelector('#tutorial');
+    const chapters = [...document.querySelectorAll('.chapters li > a')];
+    const start = link => Number(link.hash.slice(3));
+    for (const link of chapters) {
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || tutorial.error) return;
+        event.preventDefault();
+        tutorial.currentTime = start(link);
+        tutorial.play().catch(() => tutorial.focus());
+        tutorial.scrollIntoView({block: 'nearest'});
+      });
+    }
+    tutorial.addEventListener('timeupdate', () => {
+      for (const [i, link] of chapters.entries()) {
+        const end = chapters[i + 1] ? start(chapters[i + 1]) : 38.8;
+        if (tutorial.currentTime >= start(link) && tutorial.currentTime < end) link.setAttribute('aria-current', 'time');
+        else link.removeAttribute('aria-current');
+      }
+    });
+  </script>
+</body>
+</html>
