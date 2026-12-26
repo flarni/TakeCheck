@@ -4,30 +4,32 @@
 
 A moving OBS meter tells you that sound reached the mixer. TakeCheck makes a **10-second recording** and checks what OBS actually saved. Listen to each track, compare it with the live inputs and see which setting to check first. It can flag a muted microphone even when the game makes a shared track sound healthy.
 
-[Download the Windows installer](https://github.com/Loukas-777/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.msi) · [Manual ZIP](https://github.com/Loukas-777/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.zip) · [Demo and checksums](https://github.com/Loukas-777/TakeCheck/releases/latest) · [Report an issue](https://github.com/Loukas-777/TakeCheck/issues)
+[**Listen to the same scene with the mic muted and unmuted**](https://flarni.github.io/TakeCheck/) · Two real OBS recordings. No installation or microphone access needed.
+
+[Download the Windows installer](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.msi) · [Manual ZIP](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.zip) · [Demo and checksums](https://github.com/flarni/TakeCheck/releases/latest) · [Report a recording problem](https://github.com/flarni/TakeCheck/issues/new?template=recording.yml)
 
 Windows x64 · Tested in OBS Studio 32.2.2 and 33.0.3 · GPL-2.0-or-later · Local processing
 
-![TakeCheck detecting a silent track and a muted microphone in a real OBS test](docs/muted.png)
+![TakeCheck detecting a silent track and a muted microphone in a real OBS test](docs/listen/report-off.png)
 
-In this test, OBS saved tracks 1 and 3. The microphone was muted, so track 3 is flat. These screenshots use synthetic audio and video in a real OBS session.
+The game plays on track 1. The mic was muted, so track 3 is flat. [Compare the second test after unmuting the mic](docs/listen/report-on.png). Both tests use synthetic audio and video in real OBS sessions.
 
 ## Try it in a minute
 
-1. Close OBS and install the MSI. The unsigned installer may prompt Windows to show a warning. Verify its SHA-256 against the [release checksums](https://github.com/Loukas-777/TakeCheck/releases/download/v1.1.1/SHA256SUMS.txt) or build from source.
+1. Close OBS and install the MSI. The unsigned installer may prompt Windows to show a warning. Verify its SHA-256 against the [release checksums](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/SHA256SUMS.txt) or build from source.
 2. Open **OBS → Tools → TakeCheck**. Check the live meters. Hover over a shortened input name to see its full name, then choose **Run 10-second test**.
 3. Speak, play game or desktop audio, and move something in the scene. The test stops automatically and OBS keeps the clip in your usual recording folder.
 4. Click a waveform to hear that track from that point, or use its play button to start at the beginning. Press the square to stop. Audio plays at reduced volume on your default Windows output.
 5. Correct any issues in OBS and repeat. **Copy report** omits source names and file paths.
 
-Already have a clip? Drop it on the panel or choose **Check file**. TakeCheck checks up to the first 15 seconds of a finished recording. Try the [two-track demo](https://github.com/Loukas-777/TakeCheck/releases/download/v1.1.1/TakeCheck-demo.mkv). Track 1 contains pulses of a 440 Hz tone and track 2 is silent. The demo has no speech or personal footage.
+Already have a clip? Drop it on the panel or choose **Check file**. TakeCheck checks up to the first 15 seconds of a finished recording. Try the [two-track demo](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-demo.mkv). Track 1 contains pulses of a 440 Hz tone and track 2 is silent. The demo has no speech or personal footage.
 
 <details>
 <summary>Watch TakeCheck run in OBS</summary>
 
 ![Animated capture of the live meters, a recording test and the saved tracks](docs/walkthrough.gif)
 
-The recording is sped up for this preview. In OBS you have ten seconds to make sound and move the scene. [Download the silent walkthrough as an MP4](https://github.com/Loukas-777/TakeCheck/releases/download/v1.1.1/TakeCheck-in-OBS.mp4).
+The recording is sped up for this preview. In OBS you have ten seconds to make sound and move the scene. [Download the silent walkthrough as an MP4](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-in-OBS.mp4).
 </details>
 
 <details>
@@ -69,3 +71,5 @@ TakeCheck uses OBS frontend recording events, mixer meters and encoder track ass
 The panel uses [IBM Plex](https://github.com/IBM/plex) under the [SIL Open Font License](assets/plex/LICENSE.txt) and [Lucide](https://lucide.dev/) icons under their [included licenses](assets/lucide/LICENSE). Both notices ship in `data/THIRD_PARTY.txt`.
 
 TakeCheck is an independent community plugin. OBS Studio is a project of the OBS Project.
+
+OpenAI Codex assisted substantially with the code, tests and documentation. [How we recorded the listening demo](docs/listen/README.md).
