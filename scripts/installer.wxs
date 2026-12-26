@@ -5,8 +5,8 @@
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
     <MajorUpgrade DowngradeErrorMessage="A newer version of TakeCheck is installed." />
     <MediaTemplate EmbedCab="yes" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Loukas-777/TakeCheck" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/Loukas-777/TakeCheck/issues" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/flarni/TakeCheck" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/flarni/TakeCheck/issues" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Restart OBS Studio and choose Tools &gt; TakeCheck. The 10-second test uses your current scene and saves a recording in your normal folder." />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.Stage)\license.rtf" />
     <UIRef Id="WixUI_Minimal" />
