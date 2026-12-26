@@ -12,6 +12,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QLabel>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -22,9 +23,10 @@ OBS_DECLARE_MODULE()
 
 namespace {
 QString root;
-QWidget *mainWindow, *panel;
+QWidget *mainWindow;
+QPointer<QWidget> panel;
 QPushButton *run;
-QTimer *timer;
+QTimer *timer, *frameTimer;
 int step;
 QElapsedTimer age;
 bool capture;
@@ -72,6 +74,10 @@ void logLine(QString line)
 void finish(QString result)
 {
     timer->stop();
+    // Closing OBS processes more events. Stop the independent capture timer
+    // before the plugin panel and its children are torn down.
+    if (frameTimer) frameTimer->stop();
+    panel.clear();
     logLine(result);
     mainWindow->close();
 }
@@ -136,6 +142,7 @@ void poll()
         next();
         return;
     }
+    if (!panel) { finish("FAIL: panel closed during test"); return; }
     const auto title = panel->findChild<QLabel *>("headline")->text();
     // The title can change one event-loop turn before the new widgets are laid out.
     auto *wave = panel->findChild<QWidget *>("wave1");
@@ -346,9 +353,9 @@ void event(obs_frontend_event e, void *)
     timer = new QTimer(mainWindow);
     capture = qEnvironmentVariableIsSet("TC_FRAMES");
     if (capture) {
-        auto *frames = new QTimer(timer);
-        QObject::connect(frames, &QTimer::timeout, timer, saveFrame);
-        frames->start(83);
+        frameTimer = new QTimer(timer);
+        QObject::connect(frameTimer, &QTimer::timeout, timer, saveFrame);
+        frameTimer->start(83);
     }
     QObject::connect(timer, &QTimer::timeout, mainWindow, poll);
     auto *source = obs_frontend_get_current_scene();
