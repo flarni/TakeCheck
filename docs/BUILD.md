@@ -36,6 +36,12 @@ To exercise the release demo and capture the panel at 125% scaling, run the foll
 ./tests/portable.ps1 -ObsZip .sdk/obs32.2.2.zip -Binaries build/Release -Destination build/run-demo -Demo build/TakeCheck-demo.mkv -Scale 1.25 -Width 640
 ```
 
+For the six-track layout test, run the following command. This test records six synthetic inputs, mutes one of two similarly named microphones, narrows the panel to 608 logical pixels and checks the saved tracks, labels and filename after resizing. Scrolling is expected on smaller screens.
+
+```powershell
+./tests/portable.ps1 -ObsZip .sdk/obs32.2.2.zip -Binaries build/Release -Destination build/run-six -SixTracks -Demo build/TakeCheck-demo.mkv -Scale 1.5
+```
+
 The optional `-Capture` switch saves a sequence of the test panel's frames during the run. The demo generator uses the bundled IBM Plex fonts and requires FFmpeg with drawtext and showwavespic.
 
 The package test uses administrative extraction into an empty directory, compares the ZIP and MSI payloads byte for byte and validates artifact hashes and version metadata. Use a new destination for each run. For release testing, also check the saved demo with **Check file** and inspect the resulting OBS log. Tests are excluded from installation.

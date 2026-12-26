@@ -14,6 +14,7 @@ class QProgressBar;
 
 namespace tc {
 class Scope;
+class FittedLabel;
 class Panel final : public QDialog {
 public:
     explicit Panel(QWidget *parent);
@@ -46,7 +47,8 @@ private:
     void setTime(double time, bool cursor);
     QVBoxLayout *list;
     QScrollArea *scroll;
-    QLabel *headline, *subtitle, *clock, *note, *context;
+    QLabel *headline, *subtitle, *clock, *note;
+    FittedLabel *context;
     QProgressBar *bar;
     QPushButton *primary, *browse, *copy, *folder, *back;
     QPointer<QPushButton> activePreview;

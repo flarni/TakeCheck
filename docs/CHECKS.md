@@ -1,4 +1,4 @@
-# How checks work in 1.1.0
+# How checks work in 1.1.1
 
 A live run asks the OBS frontend to record normally. The controller accepts a start event during its own request and verifies the output object and path before stopping. It leaves an unfamiliar output alone. If a user stops early, the result is incomplete or marked for review. The test requires at least 500 MB free when free space is known. Allow headroom for your recording bitrate. Other OBS plugins and built-in actions that react to recording events can still run.
 

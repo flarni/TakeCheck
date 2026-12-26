@@ -7,9 +7,11 @@
 #include <QDragEnterEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontMetrics>
 #include <QFrame>
 #include <QLabel>
 #include <QMimeData>
+#include <QPainter>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScreen>
@@ -22,6 +24,110 @@
 #include <cmath>
 
 namespace tc {
+// Measure after Qt has applied the OBS font, scale and layout. The full name
+// remains available to assistive technology even if the visible text is shortened.
+class FittedLabel final : public QLabel {
+    QString original;
+    bool twoLines;
+
+    QFont detailFont() const
+    {
+        QFont detail = font();
+        detail.setPixelSize(12);
+        detail.setWeight(QFont::Normal);
+        return detail;
+    }
+
+    QString qualifier(QString tail, int room) const
+    {
+        const QFontMetrics fm(detailFont(), this);
+        if (fm.horizontalAdvance(tail) <= room) return tail;
+        // Prefer complete words and the device number to fragments of a long USB name.
+        if (tail.endsWith(')') && tail.contains(" (")) {
+            tail.chop(1);
+            tail.replace(" (", " ");
+        }
+        const auto words = tail.split(' ', Qt::SkipEmptyParts);
+        if (words.size() >= 3) {
+            for (int n : {2, 1}) {
+                if (words.size() <= n + 1) continue;
+                auto result = words.first() + " … " + tail.section(' ', -n);
+                if (fm.horizontalAdvance(result) <= room) return result;
+            }
+        }
+        return fm.elidedText(tail, Qt::ElideMiddle, room);
+    }
+
+    void paintEvent(QPaintEvent *event) override
+    {
+        if (!twoLines || !text().contains('\n')) { QLabel::paintEvent(event); return; }
+        QPainter p(this);
+        const auto small = detailFont();
+        const int first = fontMetrics().height();
+        const int second = QFontMetrics(small, this).height();
+        const int y = (height() - first - second) / 2;
+        const int align = Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine;
+        p.setPen(QColor(ui::paper));
+        p.drawText(0, y, width(), first, align, text().section('\n', 0, 0));
+        p.setFont(small);
+        p.setPen(QColor(ui::secondary));
+        p.drawText(0, y + first, width(), second, align, text().section('\n', 1));
+    }
+
+    void fit()
+    {
+        const auto text = original.simplified();
+        const auto fm = fontMetrics();
+        const int room = std::max(0, contentsRect().width() - 3);
+        auto shorten = [&](const QString &s) { return fm.elidedText(s, Qt::ElideMiddle, room); };
+        QString display = shorten(text);
+        if (twoLines && fm.horizontalAdvance(text) > room) {
+            qsizetype split = 0;
+            for (auto i = text.indexOf(' '); i > 0; i = text.indexOf(' ', i + 1)) {
+                if (fm.horizontalAdvance(text, int(i)) > room) break;
+                split = i;
+            }
+            if (split) {
+                auto head = text.left(split);
+                auto tail = text.mid(split + 1);
+                for (auto delimiter : {"•", "—", "–", "-", "|"}) {
+                    if (head.endsWith(QString(" ") + delimiter)) head.chop(2);
+                    if (tail.startsWith(QString(delimiter) + " ")) tail.remove(0, 2);
+                }
+                display = shorten(head) + '\n' + qualifier(tail, room);
+            }
+        }
+        if (display != this->text()) setText(display);
+    }
+
+    void resizeEvent(QResizeEvent *event) override { QLabel::resizeEvent(event); fit(); }
+    void showEvent(QShowEvent *event) override { QLabel::showEvent(event); fit(); }
+    void changeEvent(QEvent *event) override
+    {
+        QLabel::changeEvent(event);
+        if (event->type() == QEvent::FontChange) fit();
+    }
+
+public:
+    explicit FittedLabel(bool allowSecondLine) : twoLines(allowSecondLine)
+    {
+        setTextFormat(Qt::PlainText);
+        setSizePolicy(twoLines ? QSizePolicy::Fixed : QSizePolicy::Ignored, QSizePolicy::Preferred);
+        setObjectName(twoLines ? "sourceName" : "context");
+        setStyleSheet(QString("background:transparent; padding:0; border:none; ") +
+                      (twoLines ? "color:#edf0f6; font-size:14px; font-weight:500;" :
+                                  "color:#a0a9be; font-size:13px;"));
+    }
+    void setFullText(const QString &value)
+    {
+        if (original == value) return;
+        original = value;
+        setAccessibleName(value);
+        setToolTip(Qt::convertFromPlainText(value));
+        fit();
+    }
+};
+
 namespace {
 constexpr int leftColumn = 184, rightColumn = 144;
 const QString listenHint = "Click a waveform to listen from that point.";
@@ -35,6 +141,14 @@ QLabel *label(QString value, QString color = ui::paper, int size = 14, QString e
     w->setText(value);
     w->setWordWrap(wrap);
     w->setStyleSheet(QString("background:transparent; padding:0; border:none; color:%1; font-size:%2px; ").arg(color).arg(size) + extra);
+    return w;
+}
+
+FittedLabel *inputName(const QString &value)
+{
+    auto *w = new FittedLabel(true);
+    w->setFixedWidth(leftColumn - 50);
+    w->setFullText(value);
     return w;
 }
 
@@ -89,9 +203,11 @@ QVBoxLayout *stack(QWidget *box, bool right = false)
     return v;
 }
 
-QString compact(const QString &s, int max = 38)
+QString compact(const QString &s)
 {
-    return s.size() <= max ? s : s.left(max - 1) + "…";
+    QFont font("IBM Plex Sans");
+    font.setPixelSize(14);
+    return QFontMetrics(font).elidedText(s.simplified(), Qt::ElideMiddle, 440);
 }
 
 QString inputsKey(const QList<Input> &sources)
@@ -155,8 +271,7 @@ Panel::Panel(QWidget *parent) : QDialog(parent)
     tools->addWidget(symbol("audio-lines", ui::paper, 24));
     tools->addWidget(label("TakeCheck", ui::paper, 18, "font-weight:600;"));
     tools->addSpacing(4);
-    context = label("", ui::muted, 13);
-    context->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    context = new FittedLabel(false);
     tools->addWidget(context, 1);
     browse = button("Check file…", "browse", "file-audio");
     browse->setToolTip("Open a recording to inspect its first 15 seconds");
@@ -325,11 +440,7 @@ void Panel::row(QString title, QString detail, QString tag, QString color, QStri
     line->setContentsMargins(12, 10, 12, 10);
     line->setSpacing(8);
     if (!icon.isEmpty()) line->addWidget(symbol(icon));
-    auto *name = label("", ui::paper, 14, medium);
-    name->setFixedWidth(leftColumn - 48);
-    name->setText(name->fontMetrics().elidedText(title, Qt::ElideRight, name->width()));
-    name->setToolTip(Qt::convertFromPlainText(title));
-    line->addWidget(name);
+    line->addWidget(inputName(title));
     auto *desc = label(detail, ui::secondary, 13);
     desc->setWordWrap(true);
     line->addWidget(desc, 1);
@@ -412,10 +523,7 @@ void Panel::liveRows(const QList<Input> &inputs, bool meter, const QString &form
         left->setContentsMargins(12, 0, 12, 0);
         left->setSpacing(8);
         left->addWidget(symbol(inputIcon(input.name, input.muted)));
-        auto *name = label("", ui::paper, 14, medium);
-        name->setToolTip(Qt::convertFromPlainText(input.name));
-        name->setText(name->fontMetrics().elidedText(input.name, Qt::ElideRight, leftColumn - 52));
-        left->addWidget(name, 1);
+        left->addWidget(inputName(input.name));
         auto *plot = new Scope(meter ? Scope::Meter : Scope::Waveform, 10);
         plot->setAccessibleName(input.name + " level");
         line->addWidget(plot, 1);
@@ -441,8 +549,7 @@ void Panel::ready()
     standby = true;
     clear();
     actions(false);
-    context->setText("OBS Studio");
-    context->setProperty("scene", {});
+    context->setFullText("OBS Studio");
     context->setToolTip({});
     banner("Recording test", "Keep the scene moving and make sound on each input during the test.");
     setTime(10, false);
@@ -453,12 +560,7 @@ void Panel::ready()
 void Panel::monitor(const QList<Input> &inputs, const QString &scene, const QString &format)
 {
     if (!standby) return;
-    if (context->property("scene").toString() != scene || context->property("available").toInt() != context->width()) {
-        context->setText(context->fontMetrics().elidedText(scene, Qt::ElideRight, context->width()));
-        context->setToolTip(Qt::convertFromPlainText(scene));
-        context->setProperty("scene", scene);
-        context->setProperty("available", context->width());
-    }
+    context->setFullText(scene);
     liveRows(inputs, true, format);
     for (int i = 0; i < inputs.size(); ++i) {
         auto &lane = lanes[i];
@@ -475,7 +577,7 @@ void Panel::monitor(const QList<Input> &inputs, const QString &scene, const QStr
 void Panel::busy(QString title, QString detail, bool canCancel)
 {
     if (!standby && !running) {
-        context->setText("OBS Studio");
+        context->setFullText("OBS Studio");
         context->setToolTip({});
     }
     location.clear();
@@ -514,7 +616,7 @@ void Panel::problem(QString message)
     results.clear();
     standby = false;
     actions(false);
-    context->setText("OBS Studio");
+    context->setFullText("OBS Studio");
     context->setToolTip({});
     banner("Check incomplete", "TakeCheck could not verify this recording.", ui::warning);
     clear();
@@ -531,8 +633,7 @@ void Panel::showReport(Report report, QString file)
     standby = false;
     actions(false);
     clear();
-    context->setText(context->fontMetrics().elidedText(QFileInfo(file).fileName(), Qt::ElideMiddle,
-                                                      std::max(120, width() - 544)));
+    context->setFullText(QFileInfo(file).fileName());
     context->setToolTip(Qt::convertFromPlainText(file));
     QString title = report.title;
     QString advice = report.summary;

@@ -28,6 +28,30 @@ QTimer *timer;
 int step;
 QElapsedTimer age;
 bool capture;
+bool sixTracks;
+constexpr auto primaryMic = "Studio microphone • Broadcast condenser (USB Audio Device 2)";
+constexpr auto guestMic = "Studio microphone • Interview guest (USB Audio Device 3)";
+
+bool clearInputNames()
+{
+    QString primary, guest;
+    for (auto *label : panel->findChildren<QLabel *>("sourceName")) {
+        const auto siblings = label->parentWidget()->findChildren<QLabel *>(QString{}, Qt::FindDirectChildrenOnly);
+        for (auto *other : siblings) {
+            if (other != label && other->isVisible() && label->geometry().intersects(other->geometry()))
+                return false;
+        }
+        auto font = label->font();
+        for (const auto &line : label->text().split('\n')) {
+            if (QFontMetrics(font, label).horizontalAdvance(line) > label->contentsRect().width()) return false;
+            font.setPixelSize(12);
+            font.setWeight(QFont::Normal);
+        }
+        if (label->accessibleName() == primaryMic) primary = label->text();
+        if (label->accessibleName() == guestMic) guest = label->text();
+    }
+    return !primary.isEmpty() && !guest.isEmpty() && primary != guest;
+}
 
 void saveFrame()
 {
@@ -125,6 +149,7 @@ void poll()
     case 1:
         if (ms < (capture ? 2400 : 500)) return;
         snapshot("ready");
+        if (sixTracks && !clearInputNames()) { finish("FAIL: indistinct live input labels"); return; }
         run->click();
         next();
         break;
@@ -139,7 +164,8 @@ void poll()
         if (title != "Test passed") { finish("FAIL: clean capture"); return; }
         if (qEnvironmentVariableIsSet("TC_QUICK")) { finish("PASS"); return; }
         {
-            auto *source = obs_get_source_by_name("Studio microphone");
+            auto *source = obs_get_source_by_name(sixTracks ? primaryMic : "Studio microphone");
+            if (!source) { finish("FAIL: test microphone unavailable"); return; }
             obs_source_set_muted(source, true);
             obs_source_release(source);
         }
@@ -154,6 +180,16 @@ void poll()
         if (!ready) return;
         snapshot("muted");
         if (title == "Test passed") { finish("FAIL: muted input passed"); return; }
+        if (sixTracks) {
+            if (title != "Track 3 is silent" || !panel->findChild<QWidget *>("wave6")) {
+                finish("FAIL: six-track routing");
+                return;
+            }
+            panel->resize(608, 556);
+            step = 17;
+            age.restart();
+            return;
+        }
         if (auto *silent = panel->findChild<QPushButton *>("play2")) {
             silent->click();
             step = 12;
@@ -241,6 +277,27 @@ void poll()
         }
         finish("PASS");
         break;
+    case 17:
+        if (ms < 650) return;
+        snapshot("resized");
+        if (auto *file = panel->findChild<QLabel *>("context");
+            !file || !file->text().endsWith(".mkv") || file->fontMetrics().horizontalAdvance(file->text()) > file->width()) {
+            finish("FAIL: clipped filename after resize");
+            return;
+        }
+        if (auto *scroll = panel->findChild<QScrollArea *>())
+            scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
+        next();
+        break;
+    case 18:
+        if (ms < 500) return;
+        snapshot("bottom");
+        if (!clearInputNames()) { finish("FAIL: indistinct input labels in report"); return; }
+        logLine("PASS: six tracks, distinct labels and narrow window");
+        dropFile("game.mkv");
+        step = 13;
+        age.restart();
+        break;
     case 12:
         if (ms < 1200) return;
         snapshot("listen");
@@ -298,7 +355,16 @@ void event(obs_frontend_event e, void *)
     auto *scene = obs_scene_from_source(source);
     if (!scene || obs_scene_find_source(scene, "Game capture")) { finish("FAIL: expected fresh scene"); return; }
     addMedia(scene, "Game capture", "game.mkv", 1);
-    addMedia(scene, "Studio microphone", "mic.wav", qEnvironmentVariableIsSet("TC_SIMPLE") ? 1 : 4);
+    sixTracks = qEnvironmentVariableIsSet("TC_SIX_TRACKS");
+    if (sixTracks) {
+        addMedia(scene, primaryMic, "mic.wav", 4);
+        addMedia(scene, guestMic, "mic.wav", 2);
+        addMedia(scene, "Discord — Headphones (Realtek USB 2.0 Audio)", "mic.wav", 8);
+        addMedia(scene, "Music player", "mic.wav", 16);
+        addMedia(scene, "Game capture • Clean feed", "mic.wav", 32);
+    } else {
+        addMedia(scene, "Studio microphone", "mic.wav", qEnvironmentVariableIsSet("TC_SIMPLE") ? 1 : 4);
+    }
     obs_source_release(source);
     age.start();
     timer->start(200);

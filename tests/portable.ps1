@@ -7,9 +7,10 @@ param(
     [switch]$Simple, [switch]$Quick,
     [string]$Format = 'mkv',
     [int]$Width = 0, [string]$Scale = '',
-    [string]$Demo = '', [switch]$Capture
+    [string]$Demo = '', [switch]$Capture, [switch]$SixTracks
 )
 $ErrorActionPreference = 'Stop'
+if ($Simple -and $SixTracks) { throw 'The six-track test uses Advanced mode.' }
 if (Test-Path $Destination) { throw 'Choose a new test directory.' }
 $root = (New-Item $Destination -ItemType Directory).FullName
 $obs = (New-Item "$root/obs" -ItemType Directory).FullName
@@ -48,6 +49,7 @@ PreviewEnabled=false
 WarnBeforeStoppingRecord=false
 '@ | Set-Content "$cfg/user.ini" -Encoding utf8NoBOM
 $mode = if ($Simple) {'Simple'} else {'Advanced'}
+$tracks = if ($SixTracks) {63} else {5}
 $folder = $clips.Replace('\','/')
 @"
 [General]
@@ -67,7 +69,7 @@ RecFilePath=$folder
 RecFormat2=$Format
 Encoder=obs_x264
 RecEncoder=none
-RecTracks=5
+RecTracks=$tracks
 [Video]
 BaseCX=640
 BaseCY=360
@@ -92,13 +94,14 @@ if ($Capture) {
 if ($Width) { $vars.TC_WIDTH = [string]$Width }
 if ($Scale) { $vars.QT_SCALE_FACTOR = $Scale }
 if ($Simple) { $vars.TC_SIMPLE = '1' }
+if ($SixTracks) { $vars.TC_SIX_TRACKS = '1' }
 if ($Quick) { $vars.TC_QUICK = '1' }
 $proc = Start-Process "$bin/obs64.exe" -ArgumentList '--portable','--multi','--disable-updater' -WorkingDirectory $bin -WindowStyle Hidden -Environment $vars -PassThru
 Write-Output "Portable OBS PID $($proc.Id) in $root"
 if (!$proc.WaitForExit(115000)) { throw "Portable OBS PID $($proc.Id) timed out. Inspect $cfg/logs." }
 if (!(Test-Path "$root/host.txt")) { throw "No driver output. Inspect $cfg/logs." }
 Get-Content "$root/host.txt"
-if (Select-String "$root/host.txt" -Pattern 'overflow=[1-9]' -Quiet) {
+if (!$SixTracks -and (Select-String "$root/host.txt" -Pattern 'overflow=[1-9]' -Quiet)) {
     throw 'The test scene does not fit the panel. Inspect the screenshots.'
 }
 if (Select-String "$cfg/logs/*.txt" -Pattern 'QProcess: Destroyed while process .*takecheck-probe' -Quiet) {
@@ -107,6 +110,6 @@ if (Select-String "$cfg/logs/*.txt" -Pattern 'QProcess: Destroyed while process 
 if ($proc.ExitCode -ne 0 -or (Get-Content "$root/host.txt" -Tail 1) -ne 'PASS') { throw "Integration test failed. Exit $($proc.ExitCode)" }
 if (!$Quick) {
     if (!(Select-String "$root/muted.txt" -Pattern '^Muted$' -Quiet)) { throw 'Missing muted input' }
-    if (!(Select-String "$root/unrouted.txt" -Pattern '^Not routed$' -Quiet)) { throw 'Missing route warning' }
+    if (!$SixTracks -and !(Select-String "$root/unrouted.txt" -Pattern '^Not routed$' -Quiet)) { throw 'Missing route warning' }
     if (!$Simple -and !(Select-String "$root/muted.txt" -Pattern '^Silent$' -Quiet)) { throw 'Missing silent track' }
 }
