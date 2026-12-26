@@ -14,7 +14,9 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Missing version' }
 $name = "TakeCheck-$version-Windows-x64"
 $zip = "$Output/$name.zip"
 $msi = "$Output/$name.msi"
-if ((Get-ChildItem "$stage/takecheck" -File -Recurse).Count -ne 5) { throw 'Unexpected files in package.' }
+$files = Get-ChildItem "$stage/takecheck" -File -Recurse | Select-Object -ExpandProperty Name
+$expected = 'takecheck.dll','takecheck-probe.exe','LICENSE','manifest.json','README.md','THIRD_PARTY.txt'
+if (Compare-Object $files $expected) { throw 'Unexpected files in package.' }
 Compress-Archive -Path "$stage/takecheck" -DestinationPath $zip -Force
 $license = Get-Content "$stage/takecheck/data/LICENSE" -Raw
 $rtf = '{\rtf1\ansi{\fonttbl\f0 Segoe UI;}\f0\fs18 ' + $license.Replace('\','\\').Replace('{','\{').Replace('}','\}').Replace("`r",'').Replace("`n",'\par ') + '}'
@@ -23,6 +25,10 @@ $rtf = '{\rtf1\ansi{\fonttbl\f0 Segoe UI;}\f0\fs18 ' + $license.Replace('\','\\'
 if ($LASTEXITCODE) { throw 'WiX compilation failed.' }
 & "$Sdk/wix/light.exe" -nologo -ext WixUIExtension -spdb -out $msi "$stage/installer.wixobj"
 if ($LASTEXITCODE) { throw 'WiX linking failed.' }
-Get-FileHash $msi,$zip | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)" } |
+$artifacts = @($msi,$zip)
+foreach ($sample in 'TakeCheck-demo.mkv','TakeCheck-in-OBS.mp4') {
+    if (Test-Path -LiteralPath "$Output/$sample" -PathType Leaf) { $artifacts += "$Output/$sample" }
+}
+Get-FileHash $artifacts | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)" } |
     Set-Content "$Output/SHA256SUMS.txt" -Encoding ascii
 Get-Content "$Output/SHA256SUMS.txt"

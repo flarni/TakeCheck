@@ -27,6 +27,8 @@ extern "C" {
 
 namespace {
 constexpr double scanLimit = 15.0;
+constexpr int binsPerSecond = 200;
+bool visual = false;
 constexpr int width = 128, height = 72;
 using Image = std::array<uint8_t, width * height>;
 
@@ -101,12 +103,14 @@ struct Sound {
     double sum = 0, peak = 0, seconds = 0, active = 0;
     int64_t count = 0, hot = 0;
     int channels = 0;
+    std::array<float, 15 * binsPerSecond> envelope{};
 
     template<class T> void collect(const AVFrame &f, double divisor)
     {
         const auto planar = av_sample_fmt_is_planar(AVSampleFormat(f.format));
         const int planes = planar ? channels : 1;
         const int size = f.nb_samples * (planar ? 1 : channels);
+        const auto start = int64_t(std::llround(seconds * f.sample_rate));
         double square = 0;
         for (int c = 0; c < planes; ++c) {
             auto *p = reinterpret_cast<const T *>(f.extended_data[c]);
@@ -114,6 +118,11 @@ struct Sound {
                 double s = (double(p[i]) - (std::is_same_v<T, uint8_t> ? 128.0 : 0.0)) / divisor;
                 if (!std::isfinite(s)) throw std::runtime_error("Invalid audio samples.");
                 peak = std::max(peak, std::abs(s));
+                if (visual) {
+                    const auto bin = (start + (planar ? i : i / channels)) * binsPerSecond / f.sample_rate;
+                    if (bin >= 0 && bin < int64_t(envelope.size()))
+                        envelope[size_t(bin)] = std::max(envelope[size_t(bin)], float(std::abs(s)));
+                }
                 hot += std::abs(s) >= 0.999;
                 square += s * s;
             }
@@ -145,20 +154,46 @@ struct Sound {
     QJsonObject json() const
     {
         auto db = [](double x) { return 20 * std::log10(std::max(x, 1e-6)); };
-        return {{"seconds", seconds}, {"channels", channels}, {"peak", db(peak)},
+        QJsonObject data{{"seconds", seconds}, {"channels", channels}, {"peak", db(peak)},
                 {"rms", db(count ? std::sqrt(sum / count) : 0)}, {"active", active},
                 {"hot", double(hot)}, {"samples", double(count)}};
+        if (visual) {
+            QByteArray trace;
+            const auto n = std::min(int(envelope.size()), int(std::ceil(seconds * binsPerSecond)));
+            trace.reserve(n);
+            for (int i = 0; i < n; ++i)
+                trace.append(char(std::lround(255 * std::sqrt(std::min(1.0f, envelope[i])))));
+            data["envelope"] = QString::fromLatin1(trace.toBase64());
+        }
+        return data;
     }
 };
 
 struct Picture {
     SwsContext *scale = nullptr;
+    SwsContext *thumb = nullptr;
+    QJsonArray framestrip;
     Image previous{}, anchor{};
     int frames = 0, sampled = 0, black = 0, changes = 0;
     double next = 0, stillStart = 0, maxStill = 0, darkStart = -1, maxDark = 0;
     double seconds = 0, fps = 0;
     int w = 0, h = 0;
-    ~Picture() { sws_freeContext(scale); }
+    ~Picture() { sws_freeContext(scale); sws_freeContext(thumb); }
+
+    void capture(const AVFrame &f)
+    {
+        constexpr int tw = 160, th = 90;
+        thumb = sws_getCachedContext(thumb, w, h, AVPixelFormat(f.format), tw, th, AV_PIX_FMT_RGB24,
+                                     SWS_BILINEAR, nullptr, nullptr, nullptr);
+        if (!thumb) return;
+        QByteArray image(tw * th * 3 + AV_INPUT_BUFFER_PADDING_SIZE, 0);
+        uint8_t *dst[] = {reinterpret_cast<uint8_t *>(image.data()), nullptr, nullptr, nullptr};
+        int stride[] = {tw * 3, 0, 0, 0};
+        if (sws_scale(thumb, f.data, f.linesize, 0, h, dst, stride) == th) {
+            image.truncate(tw * th * 3);
+            framestrip.append(QString::fromLatin1(image.toBase64()));
+        }
+    }
 
     static double difference(const Image &a, const Image &b)
     {
@@ -175,6 +210,7 @@ struct Picture {
         seconds = std::max(seconds, t + (fps > 0 ? 1 / fps : 0));
         if (t + 0.00001 < next) return;
         next = t + 0.12;
+        if (visual && framestrip.size() < 15 && t >= double(framestrip.size())) capture(f);
         scale = sws_getCachedContext(scale, w, h, AVPixelFormat(f.format), width, height, AV_PIX_FMT_GRAY8,
                                      SWS_AREA, nullptr, nullptr, nullptr);
         if (!scale) throw std::runtime_error("Unsupported video pixel format.");
@@ -204,9 +240,11 @@ struct Picture {
 
     QJsonObject json() const
     {
-        return {{"width", w}, {"height", h}, {"fps", fps}, {"frames", frames}, {"sampled", sampled},
+        QJsonObject data{{"width", w}, {"height", h}, {"fps", fps}, {"frames", frames}, {"sampled", sampled},
                 {"black", black}, {"changes", changes}, {"still", maxStill}, {"dark", maxDark},
                 {"seconds", seconds}};
+        if (visual) data["strip"] = framestrip;
+        return data;
     }
 };
 
@@ -312,7 +350,7 @@ struct Stream {
     }
 };
 
-QByteArray previewTrack(const QString &path, int index)
+QByteArray previewTrack(const QString &path, int index, int offset)
 {
     Input in;
     in.open(path);
@@ -330,6 +368,7 @@ QByteArray previewTrack(const QString &path, int index)
         }
         decoder.feed(nullptr, &preview);
         if (decoder.error) throw std::runtime_error("Audio preview failed.");
+        if (offset > 0) preview.samples.remove(0, std::min(offset, 15000) * (Preview::sampleRate * 4 / 1000));
         return preview.wav();
     }
     throw std::runtime_error("Track unavailable.");
@@ -362,6 +401,8 @@ QJsonObject analyze(const QString &path)
         auto i = unsigned(packet->stream_index);
         if (i < streams.size() && streams[i]) streams[i]->feed(packet.get());
         av_packet_unref(packet.get());
+        if (std::none_of(streams.begin(), streams.end(), [](const auto &s) { return s && !s->error; }))
+            break;
         if (std::any_of(streams.begin(), streams.end(), [](const auto &s) { return s && s->done; })) {
             partial = true;
             break;
@@ -387,17 +428,21 @@ int wmain(int argc, wchar_t **argv)
     av_log_set_level(AV_LOG_ERROR);
     QJsonObject result;
     try {
-        if (argc == 4 && (!wcscmp(argv[1], L"--listen") || !wcscmp(argv[1], L"--wav"))) {
-            const auto wav = previewTrack(QString::fromWCharArray(argv[3]), QString::fromWCharArray(argv[2]).toInt());
+        if ((argc == 4 || argc == 5) && (!wcscmp(argv[1], L"--listen") || !wcscmp(argv[1], L"--wav"))) {
+            const auto wav = previewTrack(QString::fromWCharArray(argv[3]), QString::fromWCharArray(argv[2]).toInt(),
+                                          argc == 5 ? QString::fromWCharArray(argv[4]).toInt() : 0);
             if (!wcscmp(argv[1], L"--wav")) {
                 _setmode(_fileno(stdout), _O_BINARY);
                 return std::fwrite(wav.data(), 1, size_t(wav.size()), stdout) == size_t(wav.size()) ? 0 : 1;
             }
+            std::puts("playing");
+            std::fflush(stdout);
             return PlaySoundW(reinterpret_cast<LPCWSTR>(wav.constData()), nullptr,
                               SND_MEMORY | SND_SYNC | SND_NODEFAULT) ? 0 : 1;
         }
-        if (argc != 2) throw std::runtime_error("Expected one recording path.");
-        result = analyze(QString::fromWCharArray(argv[1]));
+        visual = argc == 3 && !wcscmp(argv[1], L"--inspect");
+        if (!visual && argc != 2) throw std::runtime_error("Expected one recording path.");
+        result = analyze(QString::fromWCharArray(argv[argc - 1]));
     } catch (const std::exception &e) {
         result = {{"error", QString::fromUtf8(e.what())}};
     }

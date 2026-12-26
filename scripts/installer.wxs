@@ -35,6 +35,9 @@
                 <Component Id="Guide" Guid="0C33E966-9058-481C-93FE-A5FBB7164541" Win64="yes">
                   <File Id="GuideFile" KeyPath="yes" Source="$(var.Stage)\takecheck\data\README.md" />
                 </Component>
+                <Component Id="Notices" Guid="7C586677-507D-4319-987B-D81CC2D4E54E" Win64="yes">
+                  <File Id="NoticesFile" KeyPath="yes" Source="$(var.Stage)\takecheck\data\THIRD_PARTY.txt" />
+                </Component>
               </Directory>
             </Directory>
           </Directory>
@@ -45,6 +48,7 @@
       <ComponentRef Id="Plugin"/>
       <ComponentRef Id="Worker"/>
       <ComponentRef Id="Guide"/>
+      <ComponentRef Id="Notices"/>
       <ComponentRef Id="Metadata"/>
       <ComponentRef Id="License"/>
     </Feature>

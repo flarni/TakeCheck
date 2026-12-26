@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QUrl>
 #include <QElapsedTimer>
 #include <QFile>
@@ -26,6 +27,15 @@ QPushButton *run;
 QTimer *timer;
 int step;
 QElapsedTimer age;
+bool capture;
+
+void saveFrame()
+{
+    if (!panel || (step != 1 && step != 2 && step != 3 && step != 5 && step != 12 && step != 14)) return;
+    static int sequence = 0;
+    const auto name = QString("/frames/%1-%2.png").arg(step).arg(sequence++, 4, 10, QChar('0'));
+    panel->grab().save(root + name);
+}
 
 void logLine(QString line)
 {
@@ -76,6 +86,16 @@ void next()
     age.restart();
 }
 
+void dropFile(QString file)
+{
+    QMimeData data;
+    data.setUrls({QUrl::fromLocalFile(root + "/" + file)});
+    QDragEnterEvent enter(QPoint(2, 2), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(panel, &enter);
+    QDropEvent drop(QPointF(2, 2), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(panel, &drop);
+}
+
 void poll()
 {
     auto ms = age.elapsed();
@@ -88,11 +108,14 @@ void poll()
         panel = mainWindow->findChild<QWidget *>("takecheckPanel");
         if (!panel) { finish("FAIL: missing Tools entry"); return; }
         run = panel->findChild<QPushButton *>("run");
+        if (const int width = qEnvironmentVariableIntValue("TC_WIDTH"); width > 0) panel->resize(width, panel->height());
         next();
         return;
     }
     const auto title = panel->findChild<QLabel *>("headline")->text();
-    const bool ready = run->text() == "Run new test";
+    // The title can change one event-loop turn before the new widgets are laid out.
+    auto *wave = panel->findChild<QWidget *>("wave1");
+    const bool ready = run->text() == "Run new test" && wave && wave->isVisible() && wave->width() > 100;
     if (title == "Check incomplete" && step != 9 && step != 10) {
         snapshot("failure");
         finish("FAIL: unexpected error at " + QString::number(step));
@@ -100,7 +123,7 @@ void poll()
     }
     switch (step) {
     case 1:
-        if (ms < 500) return;
+        if (ms < (capture ? 2400 : 500)) return;
         snapshot("ready");
         run->click();
         next();
@@ -146,7 +169,8 @@ void poll()
         next();
         break;
     case 7:
-        if (title != "Check before you record" || obs_frontend_recording_active()) return;
+        if (title != "Recording test" || obs_frontend_recording_active()) return;
+        snapshot("cancelled");
         obs_frontend_recording_start();
         next();
         break;
@@ -179,35 +203,78 @@ void poll()
     case 11:
         if (!ready) return;
         snapshot("unrouted");
-        if (title != "Recording issue found") { finish("FAIL: missing routing"); return; }
-        {
-            QMimeData data;
-            data.setUrls({QUrl::fromLocalFile(root + "/game.mkv")});
-            QDragEnterEvent enter(QPoint(2, 2), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
-            QApplication::sendEvent(panel, &enter);
-            QDropEvent drop(QPointF(2, 2), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
-            QApplication::sendEvent(panel, &drop);
+        if (title != "Recording issue found" && title != "Track 3 is silent" && !title.contains("isn't routed")) {
+            finish("FAIL: missing routing");
+            return;
         }
+        dropFile("game.mkv");
         step = 13;
         age.restart();
         break;
     case 13:
-        if (!ready) return;
+        if (!ready || ms < 800) return;
         snapshot("saved");
         if (title != "Sample passed") { finish("FAIL: saved file check"); return; }
         logLine("PASS: file drop");
+        if (QFile::exists(root + "/TakeCheck-demo.mkv")) {
+            dropFile("TakeCheck-demo.mkv");
+            step = 15;
+            age.restart();
+            return;
+        }
+        finish("PASS");
+        break;
+    case 15:
+        if (!ready || ms < 800) return;
+        snapshot("demo");
+        if (title != "Track 2 is silent") { finish("FAIL: demo result"); return; }
+        logLine("PASS: two-track demo");
+        if (auto *back = panel->findChild<QPushButton *>("monitor")) back->click();
+        next();
+        break;
+    case 16:
+        if (ms < 600) return;
+        snapshot("return");
+        if (title != "Recording test" || !panel->findChild<QWidget *>("monitor")->isHidden()) {
+            finish("FAIL: return to live inputs");
+            return;
+        }
         finish("PASS");
         break;
     case 12:
         if (ms < 1200) return;
         snapshot("listen");
-        if (auto *silent = panel->findChild<QPushButton *>("play2"); silent && silent->text() == "Stop") {
+        if (auto *silent = panel->findChild<QPushButton *>("play2"); silent && silent->accessibleName() == "Stop playback") {
             silent->click();
             logLine("PASS: preview playing and stopped");
         } else {
             finish("FAIL: preview did not start");
             return;
         }
+        if (auto *silentWave = panel->findChild<QWidget *>("wave2")) {
+            QPointF point(silentWave->width() * 0.55, silentWave->height() / 2.0);
+            QMouseEvent click(QEvent::MouseButtonPress, point, silentWave->mapToGlobal(point),
+                              Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(silentWave, &click);
+        } else {
+            finish("FAIL: missing waveform");
+            return;
+        }
+        step = 14;
+        age.restart();
+        break;
+    case 14:
+        if (ms < 900) return;
+        snapshot("seek");
+        if (auto *silent = panel->findChild<QPushButton *>("play2"); silent && silent->accessibleName() == "Stop playback") {
+            auto *clock = panel->findChild<QLabel *>("timecode");
+            if (!clock || clock->text() < "00:05.0" || clock->text() > "00:09.0") {
+                finish("FAIL: cursor time");
+                return;
+            }
+            silent->click();
+            logLine("PASS: seek and stop");
+        } else { finish("FAIL: seek playback"); return; }
         run->click();
         step = 6;
         age.restart();
@@ -220,6 +287,12 @@ void event(obs_frontend_event e, void *)
     if (e != OBS_FRONTEND_EVENT_FINISHED_LOADING) return;
     mainWindow = static_cast<QWidget *>(obs_frontend_get_main_window());
     timer = new QTimer(mainWindow);
+    capture = qEnvironmentVariableIsSet("TC_FRAMES");
+    if (capture) {
+        auto *frames = new QTimer(timer);
+        QObject::connect(frames, &QTimer::timeout, timer, saveFrame);
+        frames->start(83);
+    }
     QObject::connect(timer, &QTimer::timeout, mainWindow, poll);
     auto *source = obs_frontend_get_current_scene();
     auto *scene = obs_scene_from_source(source);

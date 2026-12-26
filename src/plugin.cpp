@@ -106,12 +106,16 @@ public:
         }
         obs_source_release(source);
     }
-    Input read()
+    bool matches(obs_source_t *s) const { return source == s; }
+    Input read(bool monitor = false)
     {
         auto now = describe(source);
+        now.recent = peak.exchange(-120, std::memory_order_relaxed);
+        if (monitor) return now;
         state.changed |= obs_source_removed(source) || !obs_source_active(source) ||
                          now.muted != state.muted || now.monitorOnly != state.monitorOnly || now.mix != state.mix;
-        state.peak = peak.load(std::memory_order_relaxed);
+        state.recent = now.recent;
+        state.peak = std::max(state.peak, now.recent);
         return state;
     }
 };
@@ -121,6 +125,9 @@ enum class Phase { Idle, Starting, Recording, Stopping, Probing, Shutdown };
 class Controller final : public QObject {
     QPointer<Panel> panel;
     QTimer tick;
+    QTimer monitorTick;
+    QElapsedTimer monitorAge;
+    QString sceneName, format;
     QElapsedTimer age;
     QProcess worker;
     QProcess *player = nullptr;
@@ -159,6 +166,8 @@ class Controller final : public QObject {
     void begin()
     {
         if (phase != Phase::Idle) return;
+        meters.clear();
+        monitorAge.invalidate();
         Output current(obs_frontend_get_recording_output(), obs_output_release);
         if ((externalStart.isValid() && externalStart.elapsed() < 20000) ||
             obs_frontend_recording_active() || (current && obs_output_active(current.get()))) {
@@ -214,10 +223,54 @@ class Controller final : public QObject {
             fail("OBS declined the test. Close any settings windows and try again.");
     }
 
-    QList<Input> readMeters()
+    void attachMeters()
+    {
+        // Keep existing callbacks and their pending peaks across scene refreshes.
+        std::vector<obs_source_t *> active;
+        obs_enum_sources([](void *opaque, obs_source_t *s) {
+            if ((obs_source_get_output_flags(s) & OBS_SOURCE_AUDIO) && obs_source_active(s) && obs_source_audio_active(s))
+                if (auto *ref = obs_source_get_ref(s))
+                    static_cast<std::vector<obs_source_t *> *>(opaque)->push_back(ref);
+            return true;
+        }, &active);
+        decltype(meters) next;
+        for (auto *source : active) {
+            auto it = std::find_if(meters.begin(), meters.end(), [source](const auto &m) {
+                return m && m->matches(source);
+            });
+            next.push_back(it == meters.end() ? std::make_unique<Meter>(source) : std::move(*it));
+            obs_source_release(source);
+        }
+        meters.swap(next);
+    }
+
+    void updateMonitor()
+    {
+        if (phase != Phase::Idle || !panel) return;
+        if (!panel->monitoring()) {
+            meters.clear();
+            monitorAge.invalidate();
+            return;
+        }
+        if (!monitorAge.isValid() || monitorAge.elapsed() > 1500) {
+            attachMeters();
+            monitorAge.start();
+            auto *scene = obs_frontend_get_current_scene();
+            sceneName = scene ? QString::fromUtf8(obs_source_get_name(scene)) : "No active scene";
+            if (scene) obs_source_release(scene);
+            obs_video_info video{};
+            if (obs_get_video_info(&video) && video.fps_den) {
+                format = QString("%1 × %2   /   %3 fps").arg(video.output_width).arg(video.output_height)
+                              .arg(double(video.fps_num) / video.fps_den, 0, 'g', 4);
+            }
+        }
+        panel->monitor(readMeters(true), sceneName, format);
+    }
+
+    QList<Input> readMeters(bool monitor = false)
     {
         QList<Input> result;
-        for (auto &m : meters) result.append(m->read());
+        for (auto &m : meters) result.append(m->read(monitor));
         return result;
     }
 
@@ -236,12 +289,7 @@ class Controller final : public QObject {
             auto id = obs_encoder_get_mixer_index(encoder);
             if (id < MAX_AUDIO_MIXES && !run.tracks.contains(int(id + 1))) run.tracks.append(int(id + 1));
         }
-        obs_enum_sources([](void *opaque, obs_source_t *s) {
-            auto *self = static_cast<Controller *>(opaque);
-            if ((obs_source_get_output_flags(s) & OBS_SOURCE_AUDIO) && obs_source_active(s) && obs_source_audio_active(s))
-                self->meters.push_back(std::make_unique<Meter>(s));
-            return true;
-        }, this);
+        attachMeters();
         transition(Phase::Recording);
         panel->busy("Recording", "Make sound and move on screen.", true);
         panel->progress(0, readMeters());
@@ -293,10 +341,12 @@ class Controller final : public QObject {
             return;
         }
         file = path;
+        meters.clear();
+        monitorAge.invalidate();
         panel->busy("Inspecting the file…", "Decoding video and measuring each audio track.", true);
         transition(Phase::Probing);
         prepare(worker);
-        worker.start(probePath(), {path}, QIODevice::ReadOnly);
+        worker.start(probePath(), {"--inspect", path}, QIODevice::ReadOnly);
     }
 
     void stopPlayback(QString message = {})
@@ -305,13 +355,19 @@ class Controller final : public QObject {
             auto *p = player;
             player = nullptr;
             p->disconnect(this);
-            if (p->state() != QProcess::NotRunning) p->kill();
-            p->deleteLater();
+            if (p->state() == QProcess::NotRunning) {
+                p->deleteLater();
+            } else {
+                // Termination is asynchronous on Windows. The old player must finish
+                // without clearing the new player's cursor during a seek.
+                connect(p, &QProcess::finished, p, &QObject::deleteLater);
+                p->kill();
+            }
         }
         if (panel) panel->playbackEnded(message);
     }
 
-    void listen(const QString &path, int index)
+    void listen(const QString &path, int index, int offset)
     {
         if (!index) { stopPlayback(); return; }
         if (phase != Phase::Idle || obs_frontend_recording_active() ||
@@ -331,7 +387,10 @@ class Controller final : public QObject {
         QTimer::singleShot(30000, player, [this, error, current = player] {
             if (player == current) stopPlayback(error);
         });
-        player->start(probePath(), {"--listen", QString::number(index), path}, QIODevice::ReadOnly);
+        connect(player, &QProcess::readyReadStandardOutput, this, [this] {
+            if (player && player->readAllStandardOutput().contains("playing")) panel->playbackStarted();
+        });
+        player->start(probePath(), {"--listen", QString::number(index), path, QString::number(offset)}, QIODevice::ReadOnly);
     }
 
     void done(int code, QProcess::ExitStatus status)
@@ -377,7 +436,9 @@ class Controller final : public QObject {
 public:
     Controller()
     {
-        tick.setInterval(100);
+        tick.setInterval(50);
+        monitorTick.setInterval(50);
+        connect(&monitorTick, &QTimer::timeout, this, &Controller::updateMonitor);
         connect(&tick, &QTimer::timeout, this, &Controller::update);
         connect(&worker, &QProcess::finished, this, &Controller::done);
         connect(&worker, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
@@ -393,12 +454,19 @@ public:
             panel = new Panel(static_cast<QWidget *>(obs_frontend_get_main_window()));
             panel->start = [this] { begin(); };
             panel->cancel = [this] { cancelTest(); };
-            panel->listen = [this](QString path, int index) { listen(path, index); };
+            panel->listen = [this](QString path, int index, int offset) { listen(path, index, offset); };
+            connect(panel, &QDialog::finished, this, [this] {
+                monitorTick.stop();
+                if (phase == Phase::Idle) meters.clear();
+                monitorAge.invalidate();
+            });
             panel->inspect = [this](QString path) {
                 if (phase == Phase::Idle) { run = {}; analyze(path); }
             };
         }
         panel->showNormal();
+        monitorTick.start();
+        updateMonitor();
         panel->raise();
         panel->activateWindow();
     }
@@ -407,7 +475,10 @@ public:
     {
         if (phase == Phase::Shutdown) return;
         transition(Phase::Shutdown);
+        monitorTick.stop();
         stopPlayback();
+        for (auto *p : findChildren<QProcess *>())
+            if (p->state() != QProcess::NotRunning) p->waitForFinished(2000);
         meters.clear();
         output.reset();
         if (worker.state() != QProcess::NotRunning) {

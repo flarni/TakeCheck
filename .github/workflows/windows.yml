@@ -24,4 +24,6 @@ jobs:
           if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg --no-progress -y }
           ./tests/media.ps1 -Binaries build/Release -ObsBin .sdk/obs32.2.2/bin/64bit -Destination build/media
       - name: Verify packaging
-        run: ./scripts/package.ps1
+        run: |
+          ./scripts/package.ps1
+          ./tests/package.ps1 -Artifacts artifacts -Destination build/verify-package

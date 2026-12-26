@@ -25,13 +25,15 @@ Row inputRow(const Input &source, const QList<int> &tracks)
     for (int t : tracks)
         if (source.mix & (1u << (t - 1))) mapped << t;
     Row row{Group::Inputs, Level::Review, source.name, {}, {}, source.peak};
+    row.mapped = mapped;
     if (source.changed) {
         row.badge = "Changed";
         row.detail = "The source or its routing changed. Repeat with a stable scene.";
     } else if (source.muted) {
         row.peak = -120;
         row.badge = "Muted";
-        row.detail = "Unmute this source in the Audio Mixer if you want to hear it.";
+        row.detail = mapped.isEmpty() ? "Check mute and routing in the Audio Mixer." :
+                                        tracksText(mapped) + "  ·  Unmute in the Audio Mixer to record this input.";
     } else if (source.monitorOnly) {
         row.badge = "Monitor only";
         row.detail = "In Advanced Audio Properties, choose Monitor Off or Monitor and Output.";
@@ -61,6 +63,9 @@ Row soundRow(const QJsonObject &a, int index, double duration)
     double peak = a["peak"].toDouble(-120);
     const auto seconds = a["seconds"].toDouble();
     Row r{Group::Recording, Level::Problem, "Track " + QString::number(index), {}, {}, peak};
+    const int channels = a["channels"].toInt();
+    r.format = channels == 1 ? QString("Mono") : channels == 2 ? QString("Stereo") : QString("%1 ch").arg(channels);
+    r.mapped << index;
     if (a["error"].toBool() || !a["samples"].toDouble()) {
         r.badge = "Unreadable";
         r.detail = "Audio could not be decoded. Try AAC and check OBS output settings.";
@@ -82,10 +87,7 @@ Row soundRow(const QJsonObject &a, int index, double duration)
     } else {
         r.level = Level::Good;
         r.badge = "Audible";
-        const int channels = a["channels"].toInt();
-        const auto layout = channels == 1 ? QString("Mono") : channels == 2 ? QString("Stereo")
-                                                                           : QString("%1 ch").arg(channels);
-        r.detail = layout + "  ·  " + peakText(peak) + "  ·  " + QString::number(a["rms"].toDouble(), 'f', 1) + " dBFS RMS";
+        r.detail = r.format + "  ·  " + peakText(peak) + "  ·  " + QString::number(a["rms"].toDouble(), 'f', 1) + " dBFS RMS";
     }
     return r;
 }
@@ -93,6 +95,7 @@ Row soundRow(const QJsonObject &a, int index, double duration)
 Row pictureRow(const QJsonObject &v)
 {
     Row r{Group::Recording, Level::Problem, "Video", {}, {}};
+    r.format = QString("%1 × %2").arg(v["width"].toInt()).arg(v["height"].toInt());
     const int n = v["sampled"].toInt();
     if (v.isEmpty()) {
         r.badge = "Missing";
@@ -131,6 +134,13 @@ Report evaluate(const QJsonObject &data, const Run &run)
 {
     Report result;
     const auto video = data["video"].toObject();
+    result.live = run.live;
+    if (video["height"].toInt() > 0)
+        result.aspect = double(video["width"].toInt()) / video["height"].toInt();
+    for (const auto &frame : video["strip"].toArray()) {
+        auto rgb = QByteArray::fromBase64(frame.toString().toLatin1());
+        if (rgb.size() == 160 * 90 * 3 && result.frames.size() < 15) result.frames << rgb;
+    }
     const auto audio = data["audio"].toArray();
     const bool partial = data["partial"].toBool();
     const double seconds = video["seconds"].toDouble();
@@ -148,6 +158,8 @@ Report evaluate(const QJsonObject &data, const Run &run)
     for (int i = 0; i < audio.size(); ++i) {
         const auto track = audio[i].toObject();
         auto row = soundRow(track, match ? run.tracks[i] : i + 1, seconds);
+        row.envelope = QByteArray::fromBase64(track["envelope"].toString().toLatin1());
+        row.seconds = track["seconds"].toDouble();
         if (!track["error"].toBool() && track["samples"].toDouble() > 0) row.preview = i + 1;
         result.rows << row;
     }
@@ -177,6 +189,7 @@ Report evaluate(const QJsonObject &data, const Run &run)
         result.level = std::max(result.level, row.level);
         if (row.level != Level::Good) ++flags;
     }
+    result.duration = length;
     result.title = flags == 0 ? (run.live ? "Test passed" : "Sample passed") :
                    result.level == Level::Problem ? "Recording issue found" : "Check your setup";
     result.summary = (partial ? "First " : "") + QString::number(length, 'f', 1) + " s checked  ·  " +

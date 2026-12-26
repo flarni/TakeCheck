@@ -1,0 +1,27 @@
+<RCC>
+  <qresource prefix="/takecheck">
+    <file>lucide/audio-lines.svg</file>
+    <file>lucide/check.svg</file>
+    <file>lucide/circle-alert.svg</file>
+    <file>lucide/circle.svg</file>
+    <file>lucide/copy.svg</file>
+    <file>lucide/file-audio.svg</file>
+    <file>lucide/folder-open.svg</file>
+    <file>lucide/hard-drive.svg</file>
+    <file>lucide/LICENSE</file>
+    <file>lucide/mic-off.svg</file>
+    <file>lucide/mic.svg</file>
+    <file>lucide/play.svg</file>
+    <file>lucide/rotate-ccw.svg</file>
+    <file>lucide/square.svg</file>
+    <file>lucide/triangle-alert.svg</file>
+    <file>lucide/video.svg</file>
+    <file>lucide/volume-2.svg</file>
+    <file>lucide/volume-x.svg</file>
+    <file>plex/IBMPlexMono-Regular.ttf</file>
+    <file>plex/IBMPlexSans-Medium.ttf</file>
+    <file>plex/IBMPlexSans-Regular.ttf</file>
+    <file>plex/IBMPlexSans-SemiBold.ttf</file>
+    <file>plex/LICENSE.txt</file>
+  </qresource>
+</RCC>

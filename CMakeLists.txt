@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(TakeCheck VERSION 1.0.0 LANGUAGES CXX RC)
+project(TakeCheck VERSION 1.1.0 LANGUAGES CXX RC)
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Use the MSVC x64 toolchain")
 endif()
@@ -52,9 +52,14 @@ add_executable(takecheck-probe src/probe.cpp "${CMAKE_CURRENT_BINARY_DIR}/versio
 target_link_libraries(takecheck-probe PRIVATE common "${DEPS}/lib/avcodec.lib"
   "${DEPS}/lib/avformat.lib" "${DEPS}/lib/avutil.lib" "${DEPS}/lib/swscale.lib")
 target_link_libraries(takecheck-probe PRIVATE "${DEPS}/lib/swresample.lib" winmm)
-add_library(takecheck MODULE src/plugin.cpp src/report.cpp src/panel.cpp "${CMAKE_CURRENT_BINARY_DIR}/version.rc")
+file(GLOB_RECURSE art CONFIGURE_DEPENDS assets/lucide/* assets/plex/*)
+add_custom_command(OUTPUT console.cpp COMMAND "${QT}/bin/rcc.exe" --name tc_console
+  -o "${CMAKE_CURRENT_BINARY_DIR}/console.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/assets/console.qrc"
+  DEPENDS assets/console.qrc ${art} VERBATIM)
+add_library(takecheck MODULE src/plugin.cpp src/report.cpp src/panel.cpp src/scope.cpp
+  "${CMAKE_CURRENT_BINARY_DIR}/console.cpp" "${CMAKE_CURRENT_BINARY_DIR}/version.rc")
 target_compile_definitions(takecheck PRIVATE TC_PLUGIN)
-target_link_libraries(takecheck PRIVATE host)
+target_link_libraries(takecheck PRIVATE host "${QT}/lib/Qt6Svg.lib")
 if(TAKECHECK_TEST_HOST)
   add_library(tc-test-host MODULE tests/host.cpp)
   target_link_libraries(tc-test-host PRIVATE host)
@@ -65,4 +70,9 @@ if(TAKECHECK_TEST_REPORT)
 endif()
 install(TARGETS takecheck takecheck-probe RUNTIME DESTINATION takecheck/bin/64bit LIBRARY DESTINATION takecheck/bin/64bit)
 configure_file(src/manifest.json.in manifest.json @ONLY)
-install(FILES LICENSE README.md "${CMAKE_CURRENT_BINARY_DIR}/manifest.json" DESTINATION takecheck/data)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/assets/lucide/LICENSE" lucide)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/assets/plex/LICENSE.txt" plex)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY.txt"
+  "Lucide icons (https://lucide.dev/)\n\n${lucide}\n\nIBM Plex (https://github.com/IBM/plex)\n\n${plex}\n")
+install(FILES LICENSE README.md "${CMAKE_CURRENT_BINARY_DIR}/manifest.json"
+  "${CMAKE_CURRENT_BINARY_DIR}/THIRD_PARTY.txt" DESTINATION takecheck/data)

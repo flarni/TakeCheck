@@ -66,6 +66,14 @@ try {
         Assert-Case ($live.Contains("[$flag]")) "Report includes $flag"
     }
     Assert-Case (!$live.Contains('Private name') -and !$live.Contains($root)) 'Anonymized report'
+    Assert-Case ($raw -notmatch '"strip"|"envelope"') 'Private previews absent from normal JSON'
+    $inspection = & $probe --inspect "$root/Δοκιμή 🎤 sample.mkv" | ConvertFrom-Json
+    Assert-Case ($inspection.video.strip.Count -eq 3) 'One preview per second'
+    Assert-Case ([Convert]::FromBase64String($inspection.video.strip[0]).Length -eq 43200) '160 by 90 RGB thumbnail'
+    $signal = [Convert]::FromBase64String($inspection.audio[0].envelope)
+    $flat = [Convert]::FromBase64String($inspection.audio[1].envelope)
+    Assert-Case ($signal.Length -ge 600 -and ($signal | Measure-Object -Maximum).Maximum -gt 70) '200 Hz waveform follows real audio'
+    Assert-Case ($flat.Length -ge 600 -and ($flat | Measure-Object -Maximum).Maximum -eq 0) 'Silent track stays flat'
     foreach ($index in 1,2) {
         & $probe --wav $index "$root/Δοκιμή 🎤 sample.mkv" > "$root/track$index.wav"
         Assert-Case ($LASTEXITCODE -eq 0 -and (Get-Item "$root/track$index.wav").Length -gt 540000) "Preview $index PCM"
@@ -73,6 +81,10 @@ try {
         $nonzero = [Array]::FindIndex[byte]($bytes,44,[Predicate[byte]]{param($b) $b -ne 0})
         Assert-Case (($index -eq 1) -eq ($nonzero -ge 44)) "Preview $index isolated"
     }
+    & $probe --wav 1 "$root/Δοκιμή 🎤 sample.mkv" 1000 > "$root/seek.wav"
+    Assert-Case ($LASTEXITCODE -eq 0 -and ((Get-Item "$root/track1.wav").Length - (Get-Item "$root/seek.wav").Length) -eq 192000) 'Seek drops exactly one second of stereo PCM'
+    $badOffset = & $probe --wav 1 "$root/Δοκιμή 🎤 sample.mkv" 20000
+    Assert-Case ($LASTEXITCODE -ne 0 -and ($badOffset | ConvertFrom-Json).error) 'Seek past end fails cleanly'
     New-Clip 'empty.mkv' $v @()
     Read-Clip 'empty.mkv'
     Assert-Case ($text -match 'Audio \[Missing\]') 'No audio stream'
@@ -103,6 +115,8 @@ try {
     New-Clip 'long.mkv' $v @($tone) 'aac' 18
     Read-Clip 'long.mkv'
     Assert-Case ($result.partial -and $result.video.frames -le 451 -and $result.video.frames -gt 430 -and $text -match 'First') '15-second scan cap'
+    $inspection = & $probe --inspect "$root/long.mkv" | ConvertFrom-Json
+    Assert-Case ($inspection.video.strip.Count -eq 15 -and [Convert]::FromBase64String($inspection.audio[0].envelope).Length -le 3000) 'Preview data capped at 15 seconds'
     Set-Content "$root/broken.mkv" 'This is not a recording.'
     foreach ($bad in 'broken.mkv','missing.mkv') {
         $badResult = & $probe "$root/$bad" 2>$null
