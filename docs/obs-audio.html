@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; media-src blob: 'self'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#16181e">
   <title>OBS only recorded your mic? Play both audio tracks | TakeCheck</title>
-  <meta name="description" content="Hear only the mic or only the game in an OBS recording? Preview MP4 and MKV audio tracks separately or together and save 10-second WAV clips. No upload.">
+  <meta name="description" content="Hear only the mic or only the game in an OBS recording? Preview MP4 and MKV audio tracks separately or together and save a full AAC track as M4A. No upload.">
   <link rel="canonical" href="https://flarni.github.io/TakeCheck/obs-audio.html">
   <meta property="og:url" content="https://flarni.github.io/TakeCheck/obs-audio.html">
   <meta property="og:title" content="Did OBS save both audio tracks? Listen to the mix.">
@@ -17,8 +17,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="listen/signal.svg" type="image/svg+xml">
   <link rel="stylesheet" href="listen/style.css">
-  <link rel="stylesheet" href="tracks.css?v=2">
-  <script type="module" src="tracks.js?v=2"></script>
+  <link rel="stylesheet" href="tracks.css?v=3">
+  <script type="module" src="tracks.js?v=3"></script>
 </head>
 <body>
   <header>
@@ -31,7 +31,7 @@
   <main>
     <section class="start">
       <h1>Did OBS save <em>both tracks?</em></h1>
-      <p>Only hear your mic or the game? Your player may have picked one track. Listen to each, then play both together. Preview up to ten seconds for free.</p>
+      <p>Only hear your mic or the game? Your player may have picked one track. Listen to each, then play both together. Preview ten seconds or save a full AAC track as an M4A file.</p>
     </section>
     <section id="check" aria-label="Audio track checker">
       <div class="tools" hidden>
@@ -63,6 +63,19 @@
           <p id="mix-note" class="warn" role="status"></p>
         </div>
         <p id="status" role="status" aria-live="polite">Reading the sample…</p>
+        <details id="extract" hidden>
+          <summary>Save a full audio track as M4A</summary>
+          <p>Choose an existing AAC track to copy without re-encoding. This saves the whole track, even if you only hear the first ten seconds here. It can’t split a mixed track into separate voices.</p>
+          <div class="export-controls">
+            <label for="stream">Audio</label>
+            <select id="stream"></select>
+            <button type="button" id="prepare">Prepare M4A</button>
+            <button type="button" id="cancel" hidden>Cancel</button>
+            <a id="download" hidden>Download M4A</a>
+          </div>
+          <p id="file-result" role="status" aria-live="polite"></p>
+          <p class="limit">Mono or stereo AAC-LC · Up to 1 hour and 96 MB of audio per track. <a href="#wav">Other formats or longer recordings</a></p>
+        </details>
       </div>
       <div class="note"><span id="explain">The sample is an OBS recording with synthetic music and speech.</span>
         <a id="example" href="two-tracks.mp4" download>Download sample MP4</a>
@@ -89,20 +102,20 @@
         </div>
         <p>This example always uses the first two audio streams, regardless of the preview selection. To mix streams 2 and 3, replace <code>[0:a:0][0:a:1]</code> with <code>[0:a:1][0:a:2]</code>. Check sync and levels before sharing.</p>
       </details>
-      <details>
-        <summary>How do I save two full WAV files?</summary>
-        <p>The WAV buttons above save short previews. For a full recording with two audio streams, use <a href="https://ffmpeg.org/download.html">FFmpeg</a> in the folder containing the clip. Replace <code>clip.mp4</code> with your filename. This example exports the first two streams in file order and won’t overwrite existing files.</p>
+      <details id="wav">
+        <summary>How do I save full WAV files?</summary>
+        <p>The WAV buttons above save short previews. For a full mono or stereo AAC-LC track, choose Save a full audio track as M4A in the player. For a full recording with two audio streams, use <a href="https://ffmpeg.org/download.html">FFmpeg</a> in the folder containing the clip. Replace <code>clip.mp4</code> with your filename. This example exports the first two streams in file order and won’t overwrite existing files.</p>
         <div class="command">
           <code id="command">ffmpeg -n -i "clip.mp4" -map 0:a:0 "track-1.wav" -map 0:a:1 "track-2.wav"</code>
           <button type="button" id="copy" aria-live="polite" hidden>Copy command</button>
         </div>
-        <p>If track 1 is your mix and you want streams 2 and 3, use <code>0:a:1</code> and <code>0:a:2</code> instead. A single mixed recording doesn’t contain the original separate tracks.</p>
+        <p>If track 1 is your mix and you want streams 2 and 3, use <code>0:a:1</code> and <code>0:a:2</code> instead. For a single track, remove <code>-map 0:a:1 "track-2.wav"</code>. A single mixed recording doesn’t contain the original separate tracks.</p>
       </details>
       <details>
         <summary>What can this browser check read?</summary>
         <p>Choose a finished recording from a trusted source. The checker lists audio streams and previews up to six mono or stereo tracks, starting at each track’s first audio packet. Support depends on your browser and codecs. Try current desktop Chrome or Edge, or check the file in VLC if a track won’t play.</p>
         <p>Play both aligns two previews using their first packet timestamps and mixes them at half gain each. The preview starts with the earlier track. Mono plays in both ears. The WAV buttons save previews only.</p>
-        <p>Only your browser opens the selected file. The player keeps the preview in memory. Clear the file or close the tab to release it. Copy page link shares this tool’s public URL only. There are no analytics or file uploads.</p>
+        <p>Only your browser opens the selected file. The player keeps the preview and any prepared M4A in memory. Preparing an M4A reads the whole selected track. A separate download click saves it. Clear the file or close the tab to release it. Copy page link shares this tool’s public URL only. There are no analytics or file uploads.</p>
         <p><a href="https://obsproject.com/kb/multiple-audio-track-recording-guide">OBS track setup</a> · <a href="https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/audio.html">VLC playback</a> · <a href="https://ffmpeg.org/ffmpeg.html#Stream-selection">FFmpeg stream selection</a></p>
       </details>
     </section>

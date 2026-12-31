@@ -24,6 +24,122 @@ function el(type, cls, text) {
   return element;
 }
 
+// Keep one source and one download alive at most. A selection change, a
+// new file, Clear file or leaving the page also stops an unfinished export.
+const full = $('#extract');
+const menu = $('#stream');
+const prepare = $('#prepare');
+const cancel = $('#cancel');
+const link = $('#download');
+const message = $('#file-result');
+let source, task, fileURL;
+
+function stopExport() {
+  if (!task) return;
+  task.worker.terminate();
+  clearTimeout(task.timeout);
+  task = null;
+  prepare.hidden = cancel.hidden = true;
+}
+
+function resetExport() {
+  stopExport();
+  if (fileURL) URL.revokeObjectURL(fileURL);
+  fileURL = null;
+  link.removeAttribute('href');
+  link.removeAttribute('download');
+  link.hidden = cancel.hidden = true;
+  prepare.hidden = false;
+  message.textContent = '';
+  message.classList.remove('warn');
+}
+
+function clearExport() {
+  resetExport();
+  menu.replaceChildren();
+  full.hidden = true;
+  source = null;
+}
+
+function showExport(file,tracks) {
+  if (!tracks.length) return;
+  for (const index of tracks) {
+    const name = sample ? ['Game','Mic'][index] : '';
+    menu.add(new Option('Track ' + (index+1) + (name ? ' · ' + name : ''),String(index)));
+  }
+  source = file;
+  full.hidden = false;
+  if (location.hash === '#extract') {
+    full.open = true;
+    if (sample && document.activeElement === document.body && window.scrollY < 2)
+      full.scrollIntoView({block:'center'});
+  }
+}
+
+function failExport(text) {
+  stopExport();
+  prepare.hidden = false;
+  message.textContent = text;
+  message.classList.add('warn');
+}
+
+menu.onchange = resetExport;
+cancel.onclick = () => {
+  resetExport();
+  message.textContent = 'Cancelled. No file was saved.';
+  prepare.focus({preventScroll:true});
+};
+prepare.onclick = () => {
+  if (!source || task || menu.selectedIndex < 0) return;
+  resetExport();
+  const index = Number(menu.value);
+  const number = index + 1;
+  let worker;
+  try { worker = new Worker('save-track.js',{type:'module'}); }
+  catch { failExport('This browser can’t start the exporter. Try the full WAV instructions below.'); return; }
+  const job = {worker};
+  task = job;
+  prepare.hidden = true;
+  cancel.hidden = false;
+  cancel.focus({preventScroll:true});
+  message.textContent = 'Reading track ' + number + ' on this device…';
+  let previous = 0;
+  job.timeout = setTimeout(() => {
+    if (task === job) failExport('Reading took too long. Try the full WAV instructions below.');
+  },180000);
+  worker.onerror = () => {
+    if (task === job) failExport('Couldn’t start the exporter. Reload or try the full WAV instructions below.');
+  };
+  worker.onmessage = ({data}) => {
+    if (task !== job) return;
+    if (data.failure) { failExport(data.failure); return; }
+    if (data.percent !== undefined) {
+      if (data.percent >= previous + 10) {
+        previous = data.percent;
+        message.textContent = 'Copying track ' + number + ' · ' + previous + '%';
+      }
+      return;
+    }
+    const focus = document.activeElement === cancel;
+    stopExport();
+    const file = new Blob([data.buffer],{type:'audio/mp4'});
+    fileURL = URL.createObjectURL(file);
+    link.href = fileURL;
+    link.download = 'TakeCheck-track-' + number + '.m4a';
+    link.hidden = false;
+    const size = file.size < 1000000 ? Math.ceil(file.size/1000) + ' KB' :
+      (file.size/1000000).toFixed(1) + ' MB';
+    const seconds = Math.round(data.duration);
+    const duration = data.duration < 60 ? data.duration.toFixed(1) + 's' :
+      Math.floor(seconds/60) + 'm ' + String(seconds%60).padStart(2,'0') + 's';
+    message.textContent = 'Track ' + number + ' ready · ' + duration + ' · ' + size + '.' +
+      (data.offset > .001 ? ' The audio started at ' + data.offset.toFixed(3) +
+       's in the source. The M4A starts at zero. Check sync when editing.' : '');
+    if (focus) link.focus({preventScroll:true});
+  };
+  worker.postMessage({file:source,index});
+};
+
 function stopWorker() {
   if (!busy) return;
   busy.worker?.terminate();
@@ -34,6 +150,7 @@ function stopWorker() {
 
 function clear() {
   stopWorker();
+  clearExport();
   available.clear();
   mixedPlayer = null;
   $('#pair').hidden = true;
@@ -252,6 +369,7 @@ function decode(file, job) {
   let count = 0;
   let playable = 0;
   let quiet = 0;
+  const aac = [];
   worker.onerror = () => {
     if (busy===job) finish('The audio reader couldn’t start. Reload the page or try VLC.',true);
   };
@@ -263,6 +381,7 @@ function decode(file, job) {
         (count>6 ? ' · first 6 shown' : '');
       if (count) say('Reading audio…');
     } else if (data.type==='row') {
+      if (data.row.codec === 'AAC' && [1,2].includes(data.row.channels)) aac.push(data.row.index);
       if (!data.row.reason) {
         $('.ruler').hidden = false;
         playable++;
@@ -274,6 +393,7 @@ function decode(file, job) {
       finish('Couldn’t read this file. Try a finished MP4, MKV, MOV or WebM, or open it in VLC.', true);
     } else if (data.type==='done') {
       showMix();
+      showExport(file,aac);
       if (!count) finish('This file has no audio tracks. Check the original recording and OBS output settings.',true);
       else if (!playable) finish('Tracks found, but this browser couldn’t preview them. Try VLC.',true);
       else if (quiet) finish('Check the quiet preview. There may be sound later in the recording.',true);
@@ -332,7 +452,7 @@ copyButton('#share',pageURL);
 copyButton('#copy',$('#command').textContent);
 copyButton('#copy-mix',$('#mix-command').textContent);
 function openGuide() {
-  if (location.hash === '#combine') $('#combine').open = true;
+  if (['#combine','#extract','#wav'].includes(location.hash)) $(location.hash).open = true;
 }
 window.addEventListener('hashchange', openGuide);
 openGuide();
