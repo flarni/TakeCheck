@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 'use strict';
+import { combine, seconds } from './preview-mix.js';
 
 const $ = selector => document.querySelector(selector);
 const rows = $('#rows');
@@ -8,7 +9,11 @@ const fileInput = $('#file');
 const sampleNote = $('#explain').textContent;
 const pageURL = $('link[rel=canonical]').href;
 const players = new Set();
-const seconds = 10;
+const available = new Map();
+const first = $('#first');
+const second = $('#second');
+const mixNote = $('#mix-note');
+let mixedPlayer;
 let busy;
 let sample;
 
@@ -29,6 +34,13 @@ function stopWorker() {
 
 function clear() {
   stopWorker();
+  available.clear();
+  mixedPlayer = null;
+  $('#pair').hidden = true;
+  $('#mix').replaceChildren();
+  mixNote.textContent = '';
+  first.replaceChildren();
+  second.replaceChildren();
   for (const player of players) player.dispose();
   players.clear();
   rows.replaceChildren();
@@ -50,7 +62,7 @@ function finish(text, warning = false) {
 
 // Draw only measurements from the decoder. Time is aligned to the first
 // packet of each stream. Empty space after a short clip is not measured.
-function waveform(container, row, quiet) {
+function waveform(container, row, quiet, mixed) {
   const canvas = el('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   canvas.width = 1600;
@@ -58,13 +70,13 @@ function waveform(container, row, quiet) {
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const end = Math.round(canvas.width * row.duration / seconds);
-    ctx.fillStyle = quiet ? '#37262c' : '#1a2737';
+    ctx.fillStyle = quiet ? '#37262c' : mixed ? '#173131' : '#1a2737';
     ctx.fillRect(0, 0, end, canvas.height);
     for (let i=0; i<10; i++) {
       ctx.fillStyle = i%2 ? '#ffffff0d' : '#ffffff22';
       ctx.fillRect(160*i, 0, 2, canvas.height);
     }
-    ctx.fillStyle = quiet ? '#ff978e' : '#91beff';
+    ctx.fillStyle = quiet ? '#ff978e' : mixed ? '#7ce5c5' : '#91beff';
     const width = canvas.width / row.wave.length;
     for (let i=0; i<row.wave.length && i*width<end; i++) {
       const height = Math.max(3, Math.round(134 * row.wave[i]/255));
@@ -74,10 +86,10 @@ function waveform(container, row, quiet) {
   container.append(canvas);
 }
 
-function addRow(row) {
-  const n = row.index + 1;
-  const label = sample ? ['Game','Mic'][row.index] : 'Track ' + n;
-  const name = sample ? label + ' · ' + n : label;
+function addRow(row, mixed = false) {
+  const n = mixed ? null : row.index + 1;
+  const label = mixed ? 'mix' : sample ? ['Game','Mic'][row.index] : 'Track ' + n;
+  const name = mixed ? 'Play both' : sample ? label + ' · ' + n : label;
   const section = el('div', 'stream');
   const controls = el('div', 'controls');
   const meta = el('div', 'meta');
@@ -85,7 +97,7 @@ function addRow(row) {
     row.channels===1 ? 'Mono' : row.channels + ' ch' : ''].filter(Boolean).join(' · ');
   meta.append(el('b','',name), el('small','',codec));
   section.append(controls);
-  rows.append(section);
+  (mixed ? $('#mix') : rows).append(section);
   if (row.reason) {
     controls.append(meta);
     section.classList.add('unavailable');
@@ -110,7 +122,7 @@ function addRow(row) {
   button.append(icon);
   controls.append(button, meta);
   const lane = el('div', 'lane');
-  waveform(lane, row, quiet);
+  waveform(lane, row, quiet, mixed);
   const indicator = el('span','needle');
   const slider = el('input');
   slider.type = 'range';
@@ -127,7 +139,7 @@ function addRow(row) {
   const time = el('span','time');
   const download = el('a','save','WAV');
   download.href = url;
-  download.download = 'track-' + n + '-preview.wav';
+  download.download = mixed ? 'mix-preview.wav' : 'track-' + n + '-preview.wav';
   download.setAttribute('aria-label','Download ' + label + ' preview as WAV');
   download.title = 'Save up to 10 seconds as WAV';
   output.append(levelText,time);
@@ -192,13 +204,46 @@ function addRow(row) {
     }
   });
   state();
+  return player;
 }
+
+function updateMix() {
+  if (mixedPlayer) {
+    mixedPlayer.dispose();
+    players.delete(mixedPlayer);
+    mixedPlayer = null;
+  }
+  $('#mix').replaceChildren();
+  const a = available.get(first.value);
+  const b = available.get(second.value);
+  const result = combine(a, b);
+  mixNote.textContent = result.reason || '';
+  if (result.reason) return;
+  if (result.peak < .001 && a.peak > .01 && b.peak > .01)
+    mixNote.textContent = 'The mix is nearly silent. The tracks may be cancelling each other out. Listen to them separately before exporting.';
+  mixedPlayer = addRow(result, true);
+}
+
+function showMix() {
+  if (available.size < 2) return;
+  for (const [value,row] of available) {
+    for (const menu of [first,second]) {
+      menu.add(new Option('Track ' + (row.index + 1), value));
+    }
+  }
+  second.selectedIndex = 1;
+  $('#pick-pair').hidden = rows.childElementCount === 2;
+  $('#pair').hidden = false;
+  updateMix();
+}
+
+first.onchange = second.onchange = updateMix;
 
 function decode(file, job) {
   if (busy !== job) return;
   if (!file.size) { finish('This file is empty. Choose a finished recording.',true); return; }
   let worker;
-  try { worker = new Worker('read-tracks.js',{type:'module'}); }
+  try { worker = new Worker('read-tracks.js?v=2',{type:'module'}); }
   catch { finish('This browser can’t start the checker. Try VLC using the steps below.',true); return; }
   job.worker = worker;
   job.timeout = setTimeout(() => {
@@ -221,19 +266,21 @@ function decode(file, job) {
       if (!data.row.reason) {
         $('.ruler').hidden = false;
         playable++;
+        available.set(String(data.row.index), data.row);
         if (data.row.peak < .001) quiet++;
       }
       addRow(data.row);
     } else if (data.type==='error') {
       finish('Couldn’t read this file. Try a finished MP4, MKV, MOV or WebM, or open it in VLC.', true);
     } else if (data.type==='done') {
+      showMix();
       if (!count) finish('This file has no audio tracks. Check the original recording and OBS output settings.',true);
       else if (!playable) finish('Tracks found, but this browser couldn’t preview them. Try VLC.',true);
       else if (quiet) finish('Check the quiet preview. There may be sound later in the recording.',true);
       else if (playable<Math.min(6,count)) finish('Some tracks couldn’t be previewed. Check those in VLC.',true);
       else if (count===1) finish('One audio track. Listen for both sources in the mix.');
-      else finish(sample ? 'Play Game and Mic separately. Both are in the same MP4.' :
-        'Play one track at a time. Track numbers follow file order.');
+      else finish(sample ? 'Try Mic, then Play both. The game and voice come from the same MP4.' :
+        'Listen to each track before mixing. A track may already contain both sounds.');
     }
   };
   worker.postMessage(file);
@@ -283,6 +330,12 @@ function copyButton(id,text) {
 
 copyButton('#share',pageURL);
 copyButton('#copy',$('#command').textContent);
+copyButton('#copy-mix',$('#mix-command').textContent);
+function openGuide() {
+  if (location.hash === '#combine') $('#combine').open = true;
+}
+window.addEventListener('hashchange', openGuide);
+openGuide();
 $('.tools').hidden = false;
 $('#console').hidden = false;
 $('#pick').onclick = () => fileInput.click();

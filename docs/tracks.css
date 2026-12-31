@@ -49,6 +49,16 @@ h1{font-size:clamp(40px,5.25vw,62px);max-width:100%}
 .unavailable p{font-size:16px}
 #status{border-top:var(--rule);margin-top:13px;padding:14px 0 16px;color:#d2d9e4}
 .warn,#status.warn{color:#ff9e95}
+#pair{border-top:var(--rule);margin-top:8px;padding-top:8px}
+#mix .solo{color:#102a25;background:#7ce5c5;border-color:#7ce5c5}
+#mix .solo:hover{background:#a9f6e0}
+#mix .meta b,#mix .save,#mix .level:not(.warn){color:#98ebd1}
+#mix-note{margin:12px 0}
+#mix-note:empty{margin:0}
+#pick-pair{display:flex;gap:12px;align-items:center;margin:10px 0;color:#98ebd1;font-weight:600}
+#pick-pair select{font:15px Plex,system-ui,sans-serif;cursor:pointer;background:#181b22;color:var(--ink);border:1px solid #576172;border-radius:5px;padding:8px;min-width:0}
+#copy-mix{color:var(--accent)}
+.tips a{color:var(--accent)}
 .note{margin:13px 0 0;font-size:14px}
 .note a{color:var(--sub)}
 .guide{margin-top:46px;padding:35px 0 40px;border-top:var(--rule)}

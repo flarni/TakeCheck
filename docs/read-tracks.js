@@ -1,41 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Runs in a disposable worker. Only the File and fixed sample blobs enter here.
 import { Input, BlobSource, MP4, QTFF, MATROSKA, WEBM, AudioSampleSink } from './track-reader.js';
+import { render, seconds } from './preview-mix.js';
 
-const seconds = 10;
 const maxTracks = 6;
-const bins = 400;
-
-// PCM16 for the downloadable, individually playable preview. Samples in different
-// channels stay separate. Short gaps are silent and timestamp rounding is ignored.
-function render(samples, rate, count, peak) {
-  const width = samples.length * 2;
-  const bytes = new ArrayBuffer(44 + count * width);
-  const out = new DataView(bytes);
-  const label = (n, s) => [...s].forEach((ch, i) => out.setUint8(n+i, ch.charCodeAt(0)));
-  const u32 = (n, v) => out.setUint32(n, v, true);
-  const u16 = (n, v) => out.setUint16(n, v, true);
-  label(0,'RIFF'); u32(4,bytes.byteLength - 8); label(8,'WAVEfmt ');
-  u32(16,16); u16(20,1); u16(22,samples.length); u32(24,rate);
-  u32(28,rate * width); u16(32,width); u16(34,16); label(36,'data');
-  u32(40,bytes.byteLength - 44);
-  const wave = new Uint8Array(bins);
-  let p = 44;
-  for (let i=0; i<count; i++) {
-    const b = Math.floor(bins * i / (seconds * rate));
-    let magnitude = 0;
-    for (const data of samples) {
-      const value = Number.isFinite(data[i]) ? data[i] : 0;
-      magnitude = Math.max(magnitude, Math.abs(value));
-      const pcm = Math.max(-32768, Math.min(32767, Math.round(32768 * value)));
-      out.setInt16(p,pcm,true);
-      p += 2;
-    }
-    peak = Math.max(peak,magnitude);
-    wave[b] = Math.max(wave[b], Math.round(255*Math.sqrt(Math.min(1,magnitude))));
-  }
-  return {bytes, wave, peak, duration: count / rate};
-}
 
 async function preview(track, index) {
   const row = { index, codec:'', channels:0 };
@@ -77,7 +45,7 @@ async function preview(track, index) {
       } finally { audio.close(); }
     }
     if (!n) return {...row, reason:'No readable samples in the opening segment.'};
-    return {...row, ...render(channels,rate,n,0)};
+    return {...row, start, rate, ...render(channels,rate,n)};
   } catch {
     return {...row, reason:'Could not read the audio. Try opening the file in VLC.'};
   }
