@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; script-src 'self'; style-src 'self'; media-src blob: 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#16181e">
+  <title>OBS audio track setup for game, mic and Discord | TakeCheck</title>
+  <meta name="description" content="Plan which OBS tracks record your mic, game and voice chat. Hear a sample of each track, catch missing routes and share your settings. Free browser demo.">
+  <link rel="canonical" href="https://flarni.github.io/TakeCheck/obs-tracks.html">
+  <meta property="og:url" content="https://flarni.github.io/TakeCheck/obs-tracks.html">
+  <meta property="og:title" content="Which OBS tracks will save your mic and game?">
+  <meta property="og:description" content="Try a recording setup and hear each track before your next session. No install or mic access.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://flarni.github.io/TakeCheck/listen/share.png">
+  <meta property="og:image:alt" content="A game waveform above a silent mic track in TakeCheck.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="listen/signal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="listen/style.css">
+  <link rel="stylesheet" href="routes.css">
+  <script type="module" src="routes.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img width="34" height="34" src="listen/signal.svg" alt="">TakeCheck</a>
+    <nav aria-label="Project">
+      <a href="obs-audio.html">Check a clip</a>
+      <a href="https://github.com/flarni/TakeCheck">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="start">
+      <h1>Plan your <em>OBS audio tracks</em></h1>
+      <p>Pick a setup, change the checkboxes and hear a sample of each recorded track. This simulator leaves your OBS settings alone.</p>
+    </section>
+    <section id="planner" aria-label="Recording track simulator" hidden>
+      <div id="examples" role="group" aria-label="Example setups">
+        <button type="button" data-plan="mix">One mix</button>
+        <button type="button" data-plan="edit">Mix + separate</button>
+        <button type="button" data-plan="chat">With chat</button>
+        <button type="button" data-plan="split">Separate only</button>
+        <button type="button" data-plan="lost">Missing mic</button>
+      </div>
+      <div class="workspace">
+        <section class="board" aria-labelledby="setup">
+          <h2 id="setup">Track assignments</h2>
+          <table aria-label="Track assignments for recording" aria-describedby="hint">
+            <thead>
+              <tr><th scope="col">Track</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th></tr>
+            </thead>
+            <tbody id="matrix"></tbody>
+          </table>
+          <p id="hint"><b>Record</b> enables tracks in the file. The other rows send sound to those tracks. Leave Chat blank if you don’t use it.</p>
+        </section>
+        <section class="board" aria-labelledby="output">
+          <div class="heading"><h2 id="output">In the recording</h2><span id="amount"></span></div>
+          <div id="auditions"></div>
+          <p id="audio-state" role="status">Loading the three-second samples…</p>
+        </section>
+      </div>
+      <div class="finding" role="status">
+        <h3 id="diagnosis"></h3>
+        <div id="notes"></div>
+      </div>
+      <div class="share">
+        <button type="button" id="copy-link" class="get">Copy setup link</button>
+        <button type="button" id="copy-plan">Copy settings as text</button>
+        <p id="copied" role="status">Only the track numbers and checkboxes are shared.</p>
+      </div>
+      <textarea id="manual" readonly aria-label="Copy this setup manually" hidden></textarea>
+    </section>
+    <noscript><p>Turn on JavaScript for the simulator, or use the three-track setup below.</p></noscript>
+    <section class="how" aria-labelledby="steps">
+      <h2 id="steps">Set up separate game and mic tracks in OBS</h2>
+      <ol>
+        <li><b>1. Enable the tracks</b> In Settings → Output, select Advanced mode. Under Recording, choose Standard and enable tracks 1, 2 and 3. Use a multitrack format such as MKV.</li>
+        <li><b>2. Route the sound</b> In the Audio Mixer, open Advanced Audio Properties. Tick 1 and 2 for the game. Tick 1 and 3 for the mic. Track 1 now gets both.</li>
+        <li><b>3. Check a short take</b> Play the game, then speak. <a href="obs-audio.html">Listen to each saved track</a> or use the <a href="./">TakeCheck plugin for Windows</a> to run a ten-second test.</li>
+      </ol>
+      <details>
+        <summary>How do I keep Discord separate?</summary>
+        <p>Start with separate sources for the game and voice chat. On supported Windows setups, use <a href="https://obsproject.com/kb/application-audio-capture-guide">Application Audio Capture</a> and select the right app for each source. Avoid capturing the same apps again through Desktop Audio. If the sounds are already mixed in one input, ticking different boxes can’t split them.</p>
+        <p>Record voice chat only with permission. The With chat example sends it to the full mix on 1 and its own track on 4. To keep it out of the mix, untick Chat on 1.</p>
+      </details>
+      <details>
+        <summary>Why does my player list fewer tracks than OBS?</summary>
+        <p>Only enabled tracks go into the recording. If you record 3 and 5, your player may list just two entries. Try <a href="#record=35&amp;game=5&amp;mic=3&amp;chat=">the two-track example</a>. In VLC, use Audio → Audio Track to listen to each one. The default track depends on the player and file.</p>
+      </details>
+      <details>
+        <summary>What can the simulator check?</summary>
+        <p>It models the boxes you pick here. It assumes the sources are active, audible and separate. It can’t check the actual devices, mute buttons, monitoring, filters or routing inside OBS. Always make a test recording.</p>
+        <p>The samples use synthetic arcade music, a mic saying “Mic check” and a chat voice saying “Ready. Go!” They play locally. No microphone access, analytics or file uploads.</p>
+      </details>
+    </section>
+  </main>
+  <footer>
+    <p>TakeCheck is an independent open-source project for OBS Studio.</p>
+    <nav aria-label="Help">
+      <a href="https://obsproject.com/kb/multiple-audio-track-recording-guide">OBS track guide ↗</a>
+      <a href="https://github.com/flarni/TakeCheck/issues">Feedback</a>
+    </nav>
+  </footer>
+</body>
+</html>

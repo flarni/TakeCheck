@@ -1,0 +1,125 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+:root{--green:#85e7c7;--warm:#ffba8d;--soft:#c4cbd7;--rule:1px solid #393e49}
+body{width:min(1080px,91%)}
+.brand{text-decoration:none}
+.start{padding:clamp(27px,4vw,48px) 0 23px}
+h1{font-size:clamp(38px,5.1vw,60px);max-width:none}
+.start p{font-size:19px;color:var(--soft);margin-top:16px;max-width:71ch}
+#examples,.share,.heading,.track,.listen{display:flex;align-items:center}
+#examples,.share{flex-wrap:wrap}
+#examples{gap:9px;margin-bottom:19px}
+#examples button{border:1px solid #4b5364;border-radius:20px;padding:8px 17px;font-size:15px;line-height:1.35;color:#ced6e3}
+#examples button:hover{border-color:var(--accent);color:var(--ink)}
+#examples button[aria-pressed=true]{color:#b4d5ff;background:#21334c;border-color:var(--accent);font-weight:600}
+.workspace{display:grid;grid-template-columns:1.12fr 1fr;gap:18px}
+.board{border:1px solid #414653;background:#22252d;border-radius:12px;padding:20px 24px;min-width:0}
+.board h2{font-size:22px;letter-spacing:-.02em}
+.heading{justify-content:space-between}
+#amount,#audio-state,#hint,#copied{color:var(--muted);font-size:14px;line-height:1.5}
+#hint{margin-top:16px;max-width:49ch}
+#hint b{color:#c6d9fc}
+table{width:100%;margin-top:13px;border-spacing:0;border-collapse:collapse;table-layout:fixed}
+th,td{padding:0;text-align:center}
+th:first-child{text-align:left;width:24%}
+thead th{color:#b4bfd1;font:15px Mono,monospace;height:33px}
+thead th:first-child{font:15px Plex,system-ui,sans-serif}
+tbody th{font-weight:600;font-size:17px}
+tbody tr{--source:var(--accent)}
+tr.game{--source:var(--green)}
+tr.mic{--source:#f5be81}
+tr.chat{--source:#c9afff}
+tbody tr:not(.record) th::before{content:"";display:inline-block;width:8px;height:8px;margin-right:10px;border-radius:50%;background:var(--source)}
+.record td,.record th{border-bottom:1px solid #48505c;padding-bottom:7px}
+.game td,.game th{padding-top:7px}
+td label{display:grid;place-items:center;min-height:48px;cursor:pointer;border-radius:6px;position:relative}
+td label:hover{background:#ffffff0b}
+td input{margin:0;width:25px;height:25px;accent-color:var(--source);border-radius:5px}
+.off input:not(:checked){opacity:.61}
+.off input:focus-visible{opacity:1}
+.off input:checked{outline:2px dashed #ffbf92;outline-offset:3px}
+#amount{font-family:Mono,monospace}
+#auditions{margin:15px 0 0}
+.track{gap:15px;min-height:71px;border-top:var(--rule)}
+.track button{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;flex:none;background:#2c3441;border:1px solid #535f73}
+.track button::before{content:"";height:0;width:0;margin-left:4px;border-left:12px solid;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.track button:not(:disabled):hover{background:#394e6d;border-color:#94bce9}
+.track.playing button{color:#141a22;background:var(--green);border-color:var(--green)}
+.track.playing button:hover{background:#99f5d6}
+.track.playing button::before{width:13px;height:13px;border:0;background:currentColor;margin:0}
+.track button:disabled{opacity:.5;cursor:default}
+.track b{display:block;color:var(--ink);font-weight:600;font-size:16px;line-height:1.35}
+.track small{display:block;font-size:14px;line-height:1.4;color:var(--soft)}
+.track .empty{color:var(--warm)}
+.listen{position:relative;margin-left:auto;justify-content:center;flex:1;max-width:168px;background:#1a2531;border-radius:4px;overflow:hidden}
+.listen canvas{display:block;position:static;width:100%;height:43px;min-width:0}
+.listen span{position:absolute;width:3px;height:100%;left:0;top:0;background:#ffe2ab;visibility:hidden}
+.playing .listen span{visibility:visible}
+#audio-state{margin-top:14px}
+.finding{display:grid;grid-template-columns:minmax(155px,auto) 1fr;gap:18px;margin:17px 0;padding:17px 20px;border-radius:8px;background:#172e2c;border:1px solid #345951;color:#c6e7dc}
+.finding h3{margin:0;font-size:17px;line-height:1.45;color:var(--green)}
+.finding p{font-size:16px}
+.finding p+p{margin-top:8px}
+.finding.warn{background:#352726;color:#f5dbce;border-color:#735040}
+.warn h3{color:var(--warm)}
+.share{gap:13px 22px;margin-top:22px}
+.share .get{font-size:16px;min-height:46px;padding:9px 18px}
+#copy-plan{color:var(--accent);font-size:16px;text-decoration:underline;text-underline-offset:4px}
+#manual{width:100%;height:9em;border-radius:7px;margin-top:10px;padding:12px;font:14px Mono,monospace}
+.how{margin-top:38px;border-block:var(--rule);padding:33px 0 29px}
+.how h2{line-height:1.24}
+.how ol{gap:4%}
+.how li b{font-size:17px}
+.how a{color:var(--accent)}
+.how details{border-top:var(--rule);padding:15px 0}
+summary{cursor:pointer;font-weight:600}
+details p{max-width:80ch;margin:12px 0 4px;color:var(--soft)}
+@media(max-width:940px){
+ .workspace{grid-template-columns:1fr 1fr;gap:12px}
+ .board{padding:16px}
+ .track{gap:12px}
+ .track small{font-size:13px}
+}
+@media(max-width:800px){
+ body{width:min(640px,92%)}
+ .workspace{grid-template-columns:1fr}
+ .start p{font-size:17px}
+ .listen{max-width:45%}
+ .finding{display:block}
+ #notes{margin-top:5px}
+ .share{margin-top:16px}
+ .how{margin-top:25px}
+}
+@media(max-width:530px){
+ .start{padding:24px 0 17px}
+ .start p{margin-top:12px;line-height:1.4;font-size:16px}
+ .board{padding:14px}
+ .board h2{font-size:20px}
+ table{margin-top:8px}
+ td label{min-height:43px}
+ td input{width:23px;height:23px}
+ #examples{gap:7px;margin-bottom:14px}
+ #examples button{font-size:14px;padding:8px 11px}
+ #hint,#audio-state{margin-top:10px}
+ .track{min-height:66px;gap:11px}
+ .listen{max-width:40%}
+ .listen canvas{height:36px}
+ .share{gap:12px}
+ .share .get,#copy-plan{font-size:14px}
+ .share .get{width:auto;padding:10px 14px}
+ .finding{padding:14px}
+}
+@media(max-width:370px){
+ nav{gap:12px;font-size:13px}
+ .brand{gap:6px;font-size:18px}
+ .brand img{width:23px;height:23px}
+ .board{padding:12px 10px}
+ tbody th,thead th{font-size:14px}
+ tbody tr:not(.record) th::before{width:6px;height:6px;margin-right:6px}
+ td input{width:21px;height:21px}
+ .track{gap:9px}
+ .track button{width:36px;height:36px}
+ .track small{font-size:12px}
+ .track b{font-size:15px}
+ .share .get{padding-inline:10px}
+ .share{gap:10px}
+}
