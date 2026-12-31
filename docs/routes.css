@@ -15,7 +15,7 @@ h1{font-size:clamp(38px,5.1vw,60px);max-width:none}
 .board{border:1px solid #414653;background:#22252d;border-radius:12px;padding:20px 24px;min-width:0}
 .board h2{font-size:22px;letter-spacing:-.02em}
 .heading{justify-content:space-between}
-#amount,#audio-state,#hint,#copied{color:var(--muted);font-size:14px;line-height:1.5}
+#amount,#audio-state,#hint,#copied,#practice-info{color:var(--muted);font-size:14px;line-height:1.5}
 #hint{margin-top:16px;max-width:49ch}
 #hint b{color:#c6d9fc}
 table{width:100%;margin-top:13px;border-spacing:0;border-collapse:collapse;table-layout:fixed}
@@ -63,7 +63,12 @@ td input{margin:0;width:25px;height:25px;accent-color:var(--source);border-radiu
 .warn h3{color:var(--warm)}
 .share{gap:13px 22px;margin-top:22px}
 .share .get{font-size:16px;min-height:46px;padding:9px 18px}
-#copy-plan{color:var(--accent);font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.share .get:disabled{opacity:.6;cursor:default}
+#copy-link,#copy-plan{color:var(--accent);font-size:16px;text-decoration:underline;text-underline-offset:4px}
+#download{background:var(--green)}
+#download:hover{background:#a2f6da}
+#practice-info{margin-top:13px;color:var(--soft)}
+#copied{margin-top:4px}
 #manual{width:100%;height:9em;border-radius:7px;margin-top:10px;padding:12px;font:14px Mono,monospace}
 .how{margin-top:38px;border-block:var(--rule);padding:33px 0 29px}
 .how h2{line-height:1.24}
@@ -104,7 +109,7 @@ details p{max-width:80ch;margin:12px 0 4px;color:var(--soft)}
  .listen{max-width:40%}
  .listen canvas{height:36px}
  .share{gap:12px}
- .share .get,#copy-plan{font-size:14px}
+ .share .get,#copy-link,#copy-plan{font-size:14px}
  .share .get{width:auto;padding:10px 14px}
  .finding{padding:14px}
 }

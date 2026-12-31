@@ -11,6 +11,12 @@ const clips = new Map();
 const player = new Audio();
 player.volume = .65;
 let sounds, current, tick, plan;
+let job, downloadURL;
+const make = $('#make');
+const download = $('#download');
+const fileInfo = $('#practice-info');
+const fileHint = fileInfo.textContent;
+const copyHint = $('#copied').textContent;
 
 function element(tag, text) {
   const part = document.createElement(tag);
@@ -151,9 +157,63 @@ function showOutput(result) {
   if (!count) $('#auditions').append(element('p','No tracks enabled.'));
 }
 
+function resetDownload() {
+  job?.abort();
+  job = null;
+  if (downloadURL) URL.revokeObjectURL(downloadURL);
+  downloadURL = null;
+  download.removeAttribute('href');
+  download.hidden = true;
+  make.hidden = false;
+  make.disabled = !plan.record;
+  make.textContent = 'Create test MP4';
+  fileInfo.textContent = plan.record ? fileHint : 'Enable a recording track to create a file.';
+}
+
+make.addEventListener('click',async () => {
+  if (job || !plan.record) return;
+  const config = plan;
+  const controller = new AbortController();
+  job = controller;
+  make.disabled = true;
+  make.textContent = 'Preparing…';
+  fileInfo.textContent = 'Building the sample on this device…';
+  const timer = setTimeout(()=>controller.abort(),30000);
+  try {
+    const [{makePractice}, response] = await Promise.all([
+      import('./practice.js'),
+      fetch('practice-bank.mp4',{signal:controller.signal})
+    ]);
+    if (!response.ok || job !== controller) throw Error('Sample unavailable');
+    const output = await makePractice(await response.blob(),config);
+    if (job !== controller) return;
+    if (controller.signal.aborted) throw Error('Timed out');
+    downloadURL = URL.createObjectURL(output);
+    download.href = downloadURL;
+    download.download = 'TakeCheck-tracks-' + config.record + '.mp4';
+    download.textContent = 'Download MP4 (' + Math.round(output.size/1024) + ' KB)';
+    download.hidden = false;
+    make.hidden = true;
+    const count = config.record.length;
+    fileInfo.textContent = 'Ready · 3 seconds · H.264 video · ' + count +
+      (count===1 ? ' AAC track.' : ' AAC tracks.') + ' Import the MP4 into your editor to compare.';
+    if (document.activeElement===document.body || document.activeElement===make)
+      download.focus({preventScroll:true});
+  } catch {
+    if (job !== controller) return;
+    make.disabled = false;
+    make.textContent = 'Try again';
+    fileInfo.textContent = 'Couldn’t create the MP4. Check your connection or try a current browser.';
+  } finally {
+    clearTimeout(timer);
+    if (job === controller) job = null;
+  }
+});
+
 function apply(next) {
   stop();
   plan = next;
+  resetDownload();
   for (const [key,boxes] of Object.entries(inputs)) {
     for (const box of boxes) {
       box.checked = plan[key].includes(box.value);
@@ -168,7 +228,7 @@ function apply(next) {
   $('#diagnosis').textContent = error ? 'Check the routing' : result.shared ? 'Playback mix' : 'Separate tracks';
   $('#notes').replaceChildren(...advice(plan,result).map(text=>element('p',text)));
   $('#manual').hidden = true;
-  $('#copied').textContent = 'Only the track numbers and checkboxes are shared.';
+  $('#copied').textContent = copyHint;
   showOutput(result);
 }
 

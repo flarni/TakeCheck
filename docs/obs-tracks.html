@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; script-src 'self'; style-src 'self'; media-src blob: 'self'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#16181e">
   <title>OBS audio track setup for game, mic and Discord | TakeCheck</title>
-  <meta name="description" content="Plan which OBS tracks record your mic, game and voice chat. Hear a sample of each track, catch missing routes and share your settings. Free browser demo.">
+  <meta name="description" content="Plan which OBS tracks record your mic, game and Discord. Play each track and download a custom multitrack MP4 to test your editor. Free, no microphone access.">
   <link rel="canonical" href="https://flarni.github.io/TakeCheck/obs-tracks.html">
   <meta property="og:url" content="https://flarni.github.io/TakeCheck/obs-tracks.html">
   <meta property="og:title" content="Which OBS tracks will save your mic and game?">
@@ -17,8 +17,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="listen/signal.svg" type="image/svg+xml">
   <link rel="stylesheet" href="listen/style.css">
-  <link rel="stylesheet" href="routes.css">
-  <script type="module" src="routes.js"></script>
+  <link rel="stylesheet" href="routes.css?v=2">
+  <script type="module" src="routes.js?v=2"></script>
 </head>
 <body>
   <header>
@@ -31,7 +31,7 @@
   <main>
     <section class="start">
       <h1>Plan your <em>OBS audio tracks</em></h1>
-      <p>Pick a setup, change the checkboxes and hear a sample of each recorded track. This simulator leaves your OBS settings alone.</p>
+      <p>Choose your tracks, hear what goes into each one and make a test MP4 for your editor. This simulator leaves your OBS settings alone.</p>
     </section>
     <section id="planner" aria-label="Recording track simulator" hidden>
       <div id="examples" role="group" aria-label="Example setups">
@@ -63,10 +63,13 @@
         <div id="notes"></div>
       </div>
       <div class="share">
-        <button type="button" id="copy-link" class="get">Copy setup link</button>
+        <button type="button" id="make" class="get">Create test MP4</button>
+        <a id="download" class="get" hidden>Download MP4</a>
+        <button type="button" id="copy-link">Copy setup link</button>
         <button type="button" id="copy-plan">Copy settings as text</button>
-        <p id="copied" role="status">Only the track numbers and checkboxes are shared.</p>
       </div>
+      <p id="practice-info" role="status">The MP4 uses three seconds of sample video and the tracks shown above.</p>
+      <p id="copied" role="status">Setup links share only the track numbers and checkboxes.</p>
       <textarea id="manual" readonly aria-label="Copy this setup manually" hidden></textarea>
     </section>
     <noscript><p>Turn on JavaScript for the simulator, or use the three-track setup below.</p></noscript>
@@ -77,6 +80,11 @@
         <li><b>2. Route the sound</b> In the Audio Mixer, open Advanced Audio Properties. Tick 1 and 2 for the game. Tick 1 and 3 for the mic. Track 1 now gets both.</li>
         <li><b>3. Check a short take</b> Play the game, then speak. <a href="obs-audio.html">Listen to each saved track</a> or use the <a href="./">TakeCheck plugin for Windows</a> to run a ten-second test.</li>
       </ol>
+      <details>
+        <summary>How can I check whether my editor imports multiple audio tracks?</summary>
+        <p>Pick <b>With chat</b>, choose <b>Create test MP4</b> and download the result. Import the file into your editor. Listen for a full mix on track 1, game music on 2, “Mic check” on 3 and “Ready. Go!” on 4. If the editor shows just one, check its audio channel mapping and <a href="obs-audio.html">compare the file here</a>.</p>
+        <p>The browser builds this MP4 from an arcade scene and short synthetic sounds. It includes one H.264 video stream and one stereo AAC stream per enabled track. A track with no source is silent. This tests that specific MP4 layout. A different container, codec or editor setting may behave differently.</p>
+      </details>
       <details>
         <summary>How do I keep Discord separate?</summary>
         <p>Start with separate sources for the game and voice chat. On supported Windows setups, use <a href="https://obsproject.com/kb/application-audio-capture-guide">Application Audio Capture</a> and select the right app for each source. Avoid capturing the same apps again through Desktop Audio. If the sounds are already mixed in one input, ticking different boxes can’t split them.</p>
@@ -94,7 +102,7 @@
     </section>
   </main>
   <footer>
-    <p>TakeCheck is an independent open-source project for OBS Studio.</p>
+    <p>TakeCheck is an independent open-source project. Test files use <a href="media-license.txt">Mediabunny</a>.</p>
     <nav aria-label="Help">
       <a href="https://obsproject.com/kb/multiple-audio-track-recording-guide">OBS track guide ↗</a>
       <a href="https://github.com/flarni/TakeCheck/issues">Feedback</a>
