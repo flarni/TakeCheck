@@ -6,7 +6,7 @@ A moving OBS meter tells you that sound reached the mixer. TakeCheck makes a **1
 
 [**Listen to the same scene with the mic muted and unmuted**](https://flarni.github.io/TakeCheck/) · Two real OBS recordings. No installation or microphone access needed.
 
-**Only hear your game or your mic?** [Play both tracks in your browser](https://flarni.github.io/TakeCheck/obs-audio.html). Try the sample, then drop in an MP4 or MKV. Listen to each stream and their mix, or save ten-second WAV previews. No account, upload or install.
+**Only hear your game or your mic?** [Play both tracks in your browser](https://flarni.github.io/TakeCheck/obs-audio.html). Try the sample, then drop in an MP4 or MKV. Listen to each stream and their mix, save ten-second WAV previews or [extract a full AAC track as M4A](https://flarni.github.io/TakeCheck/obs-audio.html#extract). The M4A tool copies one existing mono or stereo AAC-LC track at a time, up to 1 hour and 96 MB of audio. No account, upload or install.
 
 **Will your editor import all the tracks?** [Build a practice MP4 with game, mic and chat](https://flarni.github.io/TakeCheck/obs-tracks.html#record=1234&game=12&mic=13&chat=14). Choose the tracks to include, listen to each one and download a three-second file to try in your editor. The example uses synthetic audio.
 
