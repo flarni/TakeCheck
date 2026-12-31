@@ -8,7 +8,7 @@ A moving OBS meter tells you that sound reached the mixer. TakeCheck makes a **1
 
 **Only hear your game or your mic?** [Play both tracks in your browser](https://flarni.github.io/TakeCheck/obs-audio.html). Try the sample, then drop in an MP4 or MKV. Listen to each stream and their mix, or save ten-second WAV previews. No account, upload or install.
 
-[Make a video copy with both sounds](https://flarni.github.io/TakeCheck/obs-audio.html#combine) · [Watch the 45-second mic test walkthrough](https://flarni.github.io/TakeCheck/test-obs-mic.html)
+[Plan a game, mic and chat setup](https://flarni.github.io/TakeCheck/obs-tracks.html) · [Make a video copy with both sounds](https://flarni.github.io/TakeCheck/obs-audio.html#combine) · [Watch the 45-second mic test walkthrough](https://flarni.github.io/TakeCheck/test-obs-mic.html)
 
 [Download the Windows installer](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.msi) · [Manual ZIP](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.zip) · [Demo and checksums](https://github.com/flarni/TakeCheck/releases/latest) · [Report a recording problem](https://github.com/flarni/TakeCheck/issues/new?template=recording.yml)
 
