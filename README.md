@@ -2,15 +2,9 @@
 
 **Check your mic, game audio and video before a long recording.**
 
-A moving OBS meter tells you that sound reached the mixer. TakeCheck makes a **10-second recording** and checks what OBS actually saved. Listen to each track, compare it with the live inputs and see which setting to check first. It can flag a muted microphone even when the game makes a shared track sound healthy.
+Game audio can make a track sound healthy even when your mic is muted. TakeCheck makes a **10-second test recording** and compares your live inputs with what OBS saved. Play each track and see which setting to check first.
 
-[**Listen to the same scene with the mic muted and unmuted**](https://flarni.github.io/TakeCheck/) · Two real OBS recordings. No installation or microphone access needed.
-
-**Only hear your game or your mic?** [Play both tracks in your browser](https://flarni.github.io/TakeCheck/obs-audio.html). Try the sample, then drop in an MP4 or MKV. Listen to each stream and their mix, save ten-second WAV previews or [extract a full AAC track as M4A](https://flarni.github.io/TakeCheck/obs-audio.html#extract). The M4A tool copies one existing mono or stereo AAC-LC track at a time, up to 1 hour and 96 MB of audio. No account, upload or install.
-
-**Will your editor import all the tracks?** [Build a practice MP4 with game, mic and chat](https://flarni.github.io/TakeCheck/obs-tracks.html#record=1234&game=12&mic=13&chat=14). Choose the tracks to include, listen to each one and download a three-second file to try in your editor. The example uses synthetic audio.
-
-[Make a video copy with both sounds](https://flarni.github.io/TakeCheck/obs-audio.html#combine) · [Watch the 45-second mic test walkthrough](https://flarni.github.io/TakeCheck/test-obs-mic.html)
+[**Hear the mic muted and unmuted**](https://flarni.github.io/TakeCheck/) · [**Play both tracks in an existing recording**](https://flarni.github.io/TakeCheck/obs-audio.html) · [Watch the 45-second walkthrough](https://flarni.github.io/TakeCheck/test-obs-mic.html)
 
 [Download the Windows installer](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.msi) · [Manual ZIP](https://github.com/flarni/TakeCheck/releases/download/v1.1.1/TakeCheck-1.1.1-Windows-x64.zip) · [Demo and checksums](https://github.com/flarni/TakeCheck/releases/latest) · [Report a recording problem](https://github.com/flarni/TakeCheck/issues/new?template=recording.yml)
 
@@ -19,6 +13,18 @@ Windows x64 · Tested in OBS Studio 32.2.2 and 33.0.3 · GPL-2.0-or-later · Loc
 ![TakeCheck detecting a silent track and a muted microphone in a real OBS test](docs/listen/report-off.png)
 
 The game plays on track 1. The mic was muted, so track 3 is flat. [Compare the second test after unmuting the mic](docs/listen/report-on.png). Both tests use synthetic audio and video in real OBS sessions.
+
+## Only hear your game or your mic?
+
+Try the [two-track sample](https://flarni.github.io/TakeCheck/obs-audio.html), then choose your own MP4 or MKV. Listen to the first ten seconds of each stream or the mix and save short WAV previews. These tools run in the browser without an account, upload or microphone access.
+
+| What you need | What to try |
+| --- | --- |
+| [One video with both sounds](https://flarni.github.io/TakeCheck/obs-audio.html#video) | Keep the H.264 picture and mix two synchronized AAC-LC tracks. Both need the same rate (44.1 or 48 kHz). Up to 60 seconds and 100 MB in browsers with AAC encoding. [Longer recordings](https://flarni.github.io/TakeCheck/obs-audio.html#combine) |
+| [Only the mic as M4A](https://flarni.github.io/TakeCheck/obs-audio.html#extract) | If the mic has its own track, copy the full AAC-LC track without re-encoding. Up to 1 hour and 96 MB of audio. |
+| [A test MP4 for your editor](https://flarni.github.io/TakeCheck/obs-tracks.html#record=1234&game=12&mic=13&chat=14) | Pick where game, mic and chat should go. Download a three-second clip with synthetic sounds and check which tracks your editor imports. |
+
+The audio tools support mono and stereo. They cannot separate voices already mixed into one track. Keep your original when exporting a copy.
 
 ## Try it in a minute
 
