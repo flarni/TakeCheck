@@ -142,22 +142,22 @@ code{font:15px/1.5 Mono,monospace;overflow-wrap:anywhere;color:#e3eaf5}
   .solo{width:36px;height:36px}
   .level{font-size:11px}.save{width:41px}
 }
-#extract summary{font-size:16px;color:#a6ceff;padding:14px 0}
-#extract p{font-size:15px;max-width:76ch;color:var(--sub);margin:0 0 15px}
-#extract .limit{font-size:14px;color:var(--muted)}
-#extract .limit a{display:inline-block}
-#extract #file-result{color:#98ebd1}
-#extract #file-result.warn{color:#ff9e95}
-#file-result:empty{display:none}
+.export summary{font-size:16px;color:#a6ceff;padding:14px 0}
+.export p{font-size:15px;max-width:76ch;color:var(--sub);margin:0 0 15px}
+.export .limit{font-size:14px;color:var(--muted)}
+.export .limit a{display:inline-block}
+.export .export-result{color:#98ebd1}
+.export .export-result.warn{color:#ff9e95}
+.export-result:empty{display:none}
 .export-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.export-controls label{font-size:15px}
+.export-controls label,#pair-label{font-size:15px}
 .export-controls select{font:15px Plex,system-ui,sans-serif;cursor:pointer;background:#181b22;color:var(--ink);border:1px solid #576172;border-radius:5px;padding:8px;min-width:0;min-height:42px}
 .export-controls button,.export-controls a{font-weight:600;font-size:15px;border-radius:6px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:8px 17px}
-#prepare{color:#10213b;background:var(--accent)}
-#prepare:hover{background:#c2ddff}
-#cancel{color:#dbe4f3;border:1px solid #6b7891}
-#download{color:#102a25;background:#7ce5c5}
-#download:hover{background:#a9f6e0}
+.export-controls .prepare{color:#10213b;background:var(--accent)}
+.export-controls .prepare:hover{background:#c2ddff}
+.export-controls .cancel{color:#dbe4f3;border:1px solid #6b7891}
+.export-controls .download{color:#102a25;background:#7ce5c5}
+.export-controls .download:hover{background:#a9f6e0}
 @media(max-width:480px){
   .export-controls select{flex:1}
   .export-controls button,.export-controls a{width:100%;min-height:44px}

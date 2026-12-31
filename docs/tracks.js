@@ -28,117 +28,142 @@ function el(type, cls, text) {
 // new file, Clear file or leaving the page also stops an unfinished export.
 const full = $('#extract');
 const menu = $('#stream');
-const prepare = $('#prepare');
-const cancel = $('#cancel');
-const link = $('#download');
-const message = $('#file-result');
-let source, task, fileURL;
+const clip = $('#video');
+let source, active;
 
-function stopExport() {
-  if (!task) return;
-  task.worker.terminate();
-  clearTimeout(task.timeout);
-  task = null;
-  prepare.hidden = cancel.hidden = true;
+function exportPanel(prefix, script, options) {
+  const button = $('#' + prefix + 'prepare');
+  const cancel = $('#' + prefix + 'cancel');
+  const link = $('#' + prefix + 'download');
+  const message = $('#' + prefix + 'file-result');
+  let task, fileURL;
+
+  function stop() {
+    if (!task) return;
+    task.worker.terminate();
+    clearTimeout(task.timeout);
+    task = null;
+    button.hidden = cancel.hidden = true;
+  }
+
+  function reset() {
+    stop();
+    if (active === reset) active = null;
+    if (fileURL) URL.revokeObjectURL(fileURL);
+    fileURL = null;
+    link.removeAttribute('href');
+    link.removeAttribute('download');
+    link.hidden = cancel.hidden = true;
+    button.hidden = false;
+    message.textContent = '';
+    message.classList.remove('warn');
+  }
+
+  function fail(text) {
+    stop();
+    button.hidden = false;
+    message.textContent = text;
+    message.classList.add('warn');
+  }
+
+  cancel.onclick = () => {
+    reset();
+    message.textContent = 'Cancelled. No file was saved.';
+    button.focus({preventScroll:true});
+  };
+  button.onclick = () => {
+    if (!source || task) return;
+    active?.();
+    reset();
+    active = reset;
+    const {name, mime, filename, params, note} = options();
+    let worker;
+    try { worker = new Worker(script,{type:'module'}); }
+    catch { fail('This browser can’t start the exporter. Try the steps below.'); return; }
+    const job = {worker};
+    task = job;
+    button.hidden = true;
+    cancel.hidden = false;
+    cancel.focus({preventScroll:true});
+    message.textContent = name + ' · Preparing on this device…';
+    let previous = 0;
+    job.timeout = setTimeout(() => {
+      if (task === job) fail('Processing took too long. Try the steps below.');
+    },180000);
+    worker.onerror = () => {
+      if (task === job) fail('Couldn’t start the exporter. Reload or try the steps below.');
+    };
+    worker.onmessage = ({data}) => {
+      if (task !== job) return;
+      if (data.failure) { fail(data.failure); return; }
+      if (data.percent !== undefined) {
+        if (data.percent >= previous + 10) {
+          previous = data.percent;
+          message.textContent = name + ' · ' + previous + '%';
+        }
+        return;
+      }
+      const focus = document.activeElement === cancel;
+      stop();
+      const file = new Blob([data.buffer],{type:mime});
+      fileURL = URL.createObjectURL(file);
+      link.href = fileURL;
+      link.download = filename;
+      link.hidden = false;
+      const size = file.size < 1000000 ? Math.ceil(file.size/1000) + ' KB' :
+        (file.size/1000000).toFixed(1) + ' MB';
+      const seconds = Math.round(data.duration);
+      const duration = data.duration < 60 ? data.duration.toFixed(1) + 's' :
+        Math.floor(seconds/60) + 'm ' + String(seconds%60).padStart(2,'0') + 's';
+      message.textContent = name + ' ready · ' + duration + ' · ' + size + '.' + note(data);
+      if (focus) link.focus({preventScroll:true});
+    };
+    worker.postMessage({file:source,...params});
+  };
+  return reset;
 }
 
-function resetExport() {
-  stopExport();
-  if (fileURL) URL.revokeObjectURL(fileURL);
-  fileURL = null;
-  link.removeAttribute('href');
-  link.removeAttribute('download');
-  link.hidden = cancel.hidden = true;
-  prepare.hidden = false;
-  message.textContent = '';
-  message.classList.remove('warn');
-}
+const resetAudio = exportPanel('', 'save-track.js', () => {
+  const index = Number(menu.value);
+  const number = index+1;
+  return {name:'Track ' + number, params:{index}, mime:'audio/mp4',
+    filename:'TakeCheck-track-' + number + '.m4a',
+    note:data=>data.offset > .001 ? ' The audio started at ' + data.offset.toFixed(3) +
+       's in the source. The M4A starts at zero. Check sync when editing.' : ''};
+});
+menu.onchange = resetAudio;
+
+const resetVideo = exportPanel('video-', 'save-video.js', () => {
+  const pair = [Number(first.value),Number(second.value)];
+  const numbers = pair.map(n=>n+1);
+  return {name:'Tracks ' + numbers.join(' + '), params:{pair}, mime:'video/mp4',
+    filename:'TakeCheck-mix-' + numbers.join('-') + '.mp4',
+    note:data=>data.quiet ? ' One source is nearly silent. Check before sharing.' :
+      ' Check the sound and sync before sharing.'};
+});
 
 function clearExport() {
-  resetExport();
+  resetAudio();
+  resetVideo();
   menu.replaceChildren();
-  full.hidden = true;
+  clip.hidden = full.hidden = true;
   source = null;
 }
 
 function showExport(file,tracks) {
-  if (!tracks.length) return;
+  source = file;
   for (const index of tracks) {
     const name = sample ? ['Game','Mic'][index] : '';
     menu.add(new Option('Track ' + (index+1) + (name ? ' · ' + name : ''),String(index)));
   }
-  source = file;
-  full.hidden = false;
-  if (location.hash === '#extract') {
-    full.open = true;
+  full.hidden = !tracks.length;
+  const panel = location.hash === '#video' ? clip : location.hash === '#extract' ? full : null;
+  if (panel && !panel.hidden) {
+    panel.open = true;
     if (sample && document.activeElement === document.body && window.scrollY < 2)
-      full.scrollIntoView({block:'center'});
+      panel.scrollIntoView({block:'center'});
   }
 }
-
-function failExport(text) {
-  stopExport();
-  prepare.hidden = false;
-  message.textContent = text;
-  message.classList.add('warn');
-}
-
-menu.onchange = resetExport;
-cancel.onclick = () => {
-  resetExport();
-  message.textContent = 'Cancelled. No file was saved.';
-  prepare.focus({preventScroll:true});
-};
-prepare.onclick = () => {
-  if (!source || task || menu.selectedIndex < 0) return;
-  resetExport();
-  const index = Number(menu.value);
-  const number = index + 1;
-  let worker;
-  try { worker = new Worker('save-track.js',{type:'module'}); }
-  catch { failExport('This browser can’t start the exporter. Try the full WAV instructions below.'); return; }
-  const job = {worker};
-  task = job;
-  prepare.hidden = true;
-  cancel.hidden = false;
-  cancel.focus({preventScroll:true});
-  message.textContent = 'Reading track ' + number + ' on this device…';
-  let previous = 0;
-  job.timeout = setTimeout(() => {
-    if (task === job) failExport('Reading took too long. Try the full WAV instructions below.');
-  },180000);
-  worker.onerror = () => {
-    if (task === job) failExport('Couldn’t start the exporter. Reload or try the full WAV instructions below.');
-  };
-  worker.onmessage = ({data}) => {
-    if (task !== job) return;
-    if (data.failure) { failExport(data.failure); return; }
-    if (data.percent !== undefined) {
-      if (data.percent >= previous + 10) {
-        previous = data.percent;
-        message.textContent = 'Copying track ' + number + ' · ' + previous + '%';
-      }
-      return;
-    }
-    const focus = document.activeElement === cancel;
-    stopExport();
-    const file = new Blob([data.buffer],{type:'audio/mp4'});
-    fileURL = URL.createObjectURL(file);
-    link.href = fileURL;
-    link.download = 'TakeCheck-track-' + number + '.m4a';
-    link.hidden = false;
-    const size = file.size < 1000000 ? Math.ceil(file.size/1000) + ' KB' :
-      (file.size/1000000).toFixed(1) + ' MB';
-    const seconds = Math.round(data.duration);
-    const duration = data.duration < 60 ? data.duration.toFixed(1) + 's' :
-      Math.floor(seconds/60) + 'm ' + String(seconds%60).padStart(2,'0') + 's';
-    message.textContent = 'Track ' + number + ' ready · ' + duration + ' · ' + size + '.' +
-      (data.offset > .001 ? ' The audio started at ' + data.offset.toFixed(3) +
-       's in the source. The M4A starts at zero. Check sync when editing.' : '');
-    if (focus) link.focus({preventScroll:true});
-  };
-  worker.postMessage({file:source,index});
-};
 
 function stopWorker() {
   if (!busy) return;
@@ -325,6 +350,8 @@ function addRow(row, mixed = false) {
 }
 
 function updateMix() {
+  resetVideo();
+  clip.hidden = true;
   if (mixedPlayer) {
     mixedPlayer.dispose();
     players.delete(mixedPlayer);
@@ -339,6 +366,8 @@ function updateMix() {
   if (result.peak < .001 && a.peak > .01 && b.peak > .01)
     mixNote.textContent = 'The mix is nearly silent. The tracks may be cancelling each other out. Listen to them separately before exporting.';
   mixedPlayer = addRow(result, true);
+  clip.hidden = false;
+  $('#pair-label').textContent = 'Tracks ' + (a.index+1) + ' + ' + (b.index+1);
 }
 
 function showMix() {
@@ -360,7 +389,7 @@ function decode(file, job) {
   if (busy !== job) return;
   if (!file.size) { finish('This file is empty. Choose a finished recording.',true); return; }
   let worker;
-  try { worker = new Worker('read-tracks.js?v=2',{type:'module'}); }
+  try { worker = new Worker('read-tracks.js?v=3',{type:'module'}); }
   catch { finish('This browser can’t start the checker. Try VLC using the steps below.',true); return; }
   job.worker = worker;
   job.timeout = setTimeout(() => {
@@ -452,7 +481,7 @@ copyButton('#share',pageURL);
 copyButton('#copy',$('#command').textContent);
 copyButton('#copy-mix',$('#mix-command').textContent);
 function openGuide() {
-  if (['#combine','#extract','#wav'].includes(location.hash)) $(location.hash).open = true;
+  if (['#combine','#extract','#video','#wav'].includes(location.hash)) $(location.hash).open = true;
 }
 window.addEventListener('hashchange', openGuide);
 openGuide();

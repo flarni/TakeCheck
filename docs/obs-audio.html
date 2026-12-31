@@ -6,19 +6,19 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; media-src blob: 'self'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#16181e">
   <title>OBS only recorded your mic? Play both audio tracks | TakeCheck</title>
-  <meta name="description" content="Hear only the mic or only the game in an OBS recording? Preview MP4 and MKV audio tracks separately or together and save a full AAC track as M4A. No upload.">
+  <meta name="description" content="Only hear your mic or game in OBS? Listen to each MP4 or MKV audio track. Save a short video with both sounds or one AAC track as M4A. No upload.">
   <link rel="canonical" href="https://flarni.github.io/TakeCheck/obs-audio.html">
   <meta property="og:url" content="https://flarni.github.io/TakeCheck/obs-audio.html">
   <meta property="og:title" content="Did OBS save both audio tracks? Listen to the mix.">
-  <meta property="og:description" content="Hear the game and mic separately, then together. Try a sample or check your own recording locally.">
+  <meta property="og:description" content="Hear the game and mic separately, then together. Save a short MP4 with both sounds. No upload.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://flarni.github.io/TakeCheck/listen/share.png">
   <meta property="og:image:alt" content="TakeCheck showing a flat mic track below a game waveform.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="listen/signal.svg" type="image/svg+xml">
   <link rel="stylesheet" href="listen/style.css">
-  <link rel="stylesheet" href="tracks.css?v=3">
-  <script type="module" src="tracks.js?v=3"></script>
+  <link rel="stylesheet" href="tracks.css?v=4">
+  <script type="module" src="tracks.js?v=4"></script>
 </head>
 <body>
   <header>
@@ -31,7 +31,7 @@
   <main>
     <section class="start">
       <h1>Did OBS save <em>both tracks?</em></h1>
-      <p>Only hear your mic or the game? Your player may have picked one track. Listen to each, then play both together. Preview ten seconds or save a full AAC track as an M4A file.</p>
+      <p>Only hear your mic or the game? Your player may have picked one track. Listen to ten seconds of each, then play both together. Save a short MP4 with both sounds or one AAC track as an M4A.</p>
     </section>
     <section id="check" aria-label="Audio track checker">
       <div class="tools" hidden>
@@ -63,17 +63,29 @@
           <p id="mix-note" class="warn" role="status"></p>
         </div>
         <p id="status" role="status" aria-live="polite">Reading the sample…</p>
-        <details id="extract" hidden>
+        <details id="video" class="export" hidden>
+          <summary>Save both tracks in one MP4</summary>
+          <p>Make a new video with the same picture and one stereo mix. The mix uses 50% gain for each selected track. This copy skips other audio, subtitles and chapters. Keep your original.</p>
+          <div class="export-controls">
+            <b id="pair-label"></b>
+            <button type="button" class="prepare" id="video-prepare">Prepare MP4</button>
+            <button type="button" class="cancel" id="video-cancel" hidden>Cancel video</button>
+            <a class="download" id="video-download" hidden>Download MP4</a>
+          </div>
+          <p class="export-result" id="video-file-result" role="status" aria-live="polite"></p>
+          <p class="limit">Up to 60 seconds and 100 MB · H.264 in MP4 or MKV · Two synchronized mono or stereo AAC-LC tracks at the same rate (44.1 or 48 kHz). Requires browser AAC encoding. <a href="#combine">Longer videos and other formats</a></p>
+        </details>
+        <details id="extract" class="export" hidden>
           <summary>Save a full audio track as M4A</summary>
           <p>Choose an existing AAC track to copy without re-encoding. This saves the whole track, even if you only hear the first ten seconds here. It can’t split a mixed track into separate voices.</p>
           <div class="export-controls">
             <label for="stream">Audio</label>
             <select id="stream"></select>
-            <button type="button" id="prepare">Prepare M4A</button>
-            <button type="button" id="cancel" hidden>Cancel</button>
-            <a id="download" hidden>Download M4A</a>
+            <button type="button" id="prepare" class="prepare">Prepare M4A</button>
+            <button type="button" id="cancel" class="cancel" hidden>Cancel</button>
+            <a id="download" class="download" hidden>Download M4A</a>
           </div>
-          <p id="file-result" role="status" aria-live="polite"></p>
+          <p id="file-result" class="export-result" role="status" aria-live="polite"></p>
           <p class="limit">Mono or stereo AAC-LC · Up to 1 hour and 96 MB of audio per track. <a href="#wav">Other formats or longer recordings</a></p>
         </details>
       </div>
@@ -94,7 +106,8 @@
       </div>
       <details id="combine">
         <summary>How do I play both OBS tracks in one video?</summary>
-        <p>Import the original into a multitrack editor, keep the separate game and mic tracks on, turn off any duplicate mix and export a new video. Keep the original in case you want to rebalance it later.</p>
+        <p>For a short H.264 clip, listen to the ten-second preview, choose <a href="#video">Save both tracks in one MP4</a>, then select <b>Prepare MP4</b> and download the result. Pick the two separate sources. Mixing a combined track with a second copy of the mic can double your voice.</p>
+        <p>For other recordings, import the original into a multitrack editor, keep the separate game and mic tracks on, turn off any duplicate mix and export a new video. Keep the original in case you want to rebalance it later.</p>
         <p>For a recording with <b>two separate, synchronized tracks</b> starting together, you can also use <a href="https://ffmpeg.org/download.html">FFmpeg</a>. Run this in the recording folder with your input named <code>clip.mkv</code>. It copies the video and makes one new AAC mix at half gain per source. It skips other streams and won’t overwrite an existing output.</p>
         <div class="command">
           <code id="mix-command">ffmpeg -n -i "clip.mkv" -filter_complex "[0:a:0][0:a:1]amix=inputs=2:duration=longest:normalize=0,volume=0.5[m]" -map 0:v:0 -map "[m]" -c:v copy -c:a aac -b:a 192k "both.mkv"</code>
@@ -115,7 +128,7 @@
         <summary>What can this browser check read?</summary>
         <p>Choose a finished recording from a trusted source. The checker lists audio streams and previews up to six mono or stereo tracks, starting at each track’s first audio packet. Support depends on your browser and codecs. Try current desktop Chrome or Edge, or check the file in VLC if a track won’t play.</p>
         <p>Play both aligns two previews using their first packet timestamps and mixes them at half gain each. The preview starts with the earlier track. Mono plays in both ears. The WAV buttons save previews only.</p>
-        <p>Only your browser opens the selected file. The player keeps the preview and any prepared M4A in memory. Preparing an M4A reads the whole selected track. A separate download click saves it. Clear the file or close the tab to release it. Copy page link shares this tool’s public URL only. There are no analytics or file uploads.</p>
+        <p>Only your browser opens the selected file. The player keeps the preview and one prepared download in memory. The MP4 option copies one unrotated, square-pixel H.264 video stream without re-encoding it. It encodes the two selected tracks as a new AAC mix. Preparing an M4A copies one whole audio track. A separate download click saves it. Clear the file or close the tab to release it. Copy page link shares this tool’s public URL only. There are no analytics or file uploads.</p>
         <p><a href="https://obsproject.com/kb/multiple-audio-track-recording-guide">OBS track setup</a> · <a href="https://docs.videolan.me/vlc-user/desktop/3.0/en/basic/audio.html">VLC playback</a> · <a href="https://ffmpeg.org/ffmpeg.html#Stream-selection">FFmpeg stream selection</a></p>
       </details>
     </section>

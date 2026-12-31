@@ -45,6 +45,15 @@ with tempfile.TemporaryDirectory() as folder:
          '-c:a','aac','-b:a','112k','-ac','2','-ar','48000','-movflags','+faststart',str(docs/'practice-bank-new.mp4')],check=True)
 ```
 
+## Check a mixed MP4 in the browser
+
+1. Choose [With chat](https://flarni.github.io/TakeCheck/obs-tracks.html#record=1234&game=12&mic=13&chat=14), create the test MP4 and download it. Open that file in the [audio checker](https://flarni.github.io/TakeCheck/obs-audio.html#video).
+2. Pick tracks 2 and 3. Play the mix. You should hear the game and “Mic check” without “Ready. Go!” Track 1 already contains all three sounds, so leave it out.
+3. Choose **Save both tracks in one MP4 → Prepare MP4** in a browser with AAC encoding, then download the copy. Open it in the checker. You should find one stereo stream with the same two sounds. Compare its picture with the original in a player.
+4. Reopen the practice file, select tracks 3 and 4 and prepare the MP4 again. Changing either selection must clear the old download. The new copy should contain both voices without game music.
+
+The browser copies the H.264 frames and re-encodes the two selected audio tracks at half gain each. The new file keeps the video timeline, so a short encoder delay or audio padding can fall outside it. Check sync before sharing. A browser without an AAC encoder can still offer previews if it can decode the audio. The [editor and FFmpeg instructions](https://flarni.github.io/TakeCheck/obs-audio.html#combine) describe alternatives.
+
 ## Verification
 
 From the repository root, run `node --test tests/*.mjs` with Node.js 22.12 or newer. The tests cover the checkbox model, link validation, PCM mixing and packet identity of exported layouts. The browser library and its build instructions are in [media-license.txt](media-license.txt).
